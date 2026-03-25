@@ -75,8 +75,8 @@ public class PositionHistoryComponent implements Component<EntityStore> {
     }
 
     @Nonnull
-    public static ComponentType<EntityStore, PositionHistoryComponent> componentType() {
-        return HyStuck.get().getPositionHistoryComponentComponentType();
+    public static ComponentType<EntityStore, PositionHistoryComponent> getComponentType() {
+        return HyStuck.get().getPositionHistoryComponentType();
     }
 
     public void clearHistory() {

@@ -1,6 +1,6 @@
 {
   "Interactions": [
-    "Rewind_Active_Timetables"
+    "Rewind_Active"
   ],
   "Id": "timetables_rewind",
   "RequireNewClick": true

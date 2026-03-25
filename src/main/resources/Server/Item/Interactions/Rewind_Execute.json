@@ -1,5 +1,5 @@
 {
-  "Type": "RewindLinearExecute",
+  "Type": "RewindExecute",
   "MaxChargeTime": 1.5,
   "MaxRewindSeconds": 10.0,
   "PlaybackSpeed": 5.0,

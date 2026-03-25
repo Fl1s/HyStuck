@@ -112,6 +112,13 @@ public class RewindStateComponent implements Component<EntityStore> {
     public long getStartTick() {
         return this.startTick;
     }
+    public boolean getOriginalCanFly() {
+        return this.originalCanFly;
+    }
+
+    public boolean getOriginalFlying() {
+        return this.originalFlying;
+    }
 
     public float getTotalDurationSeconds() {
         return this.totalDurationSeconds;
