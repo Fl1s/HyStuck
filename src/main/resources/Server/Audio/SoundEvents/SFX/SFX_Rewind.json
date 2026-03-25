@@ -1,0 +1,21 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/rewind1.ogg",
+        "Sounds/rewind2.ogg",
+        "Sounds/rewind3.ogg",
+        "Sounds/rewind4.ogg"
+      ],
+      "RandomSettings": {
+        "MinPitch": 0,
+        "MaxPitch": 0,
+        "MinVolume": 0
+      },
+      "Volume": -12
+    }
+  ],
+  "Volume": -12,
+  "MaxDistance": 5,
+  "StartAttenuationDistance": 1
+}

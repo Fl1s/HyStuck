@@ -1,0 +1,24 @@
+{
+  "Type": "Charging",
+  "DisplayProgress": true,
+  "AllowIndefiniteHold": false,
+  "FailOnDamage": true,
+  "CancelOnOtherClick": true,
+  "Effects": {
+    "ItemPlayerAnimationsId": "Spellbook",
+    "ItemAnimationId": "CastHurlCharging",
+    "WorldSoundEventId": "SFX_Rewind_Charge",
+    "ClearSoundEventOnFinish": true,
+    "Particles": [
+      {
+        "SystemId": "Sword_Charging",
+        "TargetNodeName": "Handle",
+        "Scale": 0.6
+      }
+    ]
+  },
+  "Next": {
+    "0.05": "Rewind_Linear_Execute_Timetables",
+    "1.5": "Rewind_Linear_Execute_Timetables"
+  }
+}
