@@ -1,0 +1,7 @@
+{
+  "Interactions": [
+    "Rewind_Active_Timetables"
+  ],
+  "Id": "timetables_rewind",
+  "RequireNewClick": true
+}
