@@ -22,7 +22,7 @@ public class PositionHistoryComponent implements Component<EntityStore> {
     private final int maxSamples;
 
     public PositionHistoryComponent() {
-        this(3, 60);
+        this(1, 10);
     }
 
     public PositionHistoryComponent(int sampleIntervalTicks, int maxHistorySeconds) {
@@ -42,36 +42,25 @@ public class PositionHistoryComponent implements Component<EntityStore> {
                                @Nonnull StatsSnapshot stats) {
         if (this.lastSampleTick >= 0L && currentTick - this.lastSampleTick < sampleIntervalTicks) {
             return false;
-        } else {
-            this.history.addFirst(
-                    new TimestampedPosition(
-                            position.clone(), rotation.clone(), velocity.clone(),
-                            movement, stats, currentTick));
-            this.lastSampleTick = currentTick;
-
-            while (this.history.size() > maxSamples) {
-                this.history.removeLast();
-            }
-            return true;
         }
+        this.history.addFirst(new TimestampedPosition(
+                position.clone(), rotation.clone(), velocity.clone(),
+                movement, stats, currentTick));
+        this.lastSampleTick = currentTick;
+        while (this.history.size() > maxSamples) this.history.removeLast();
+        return true;
     }
 
     @Nullable
     public List<TimestampedPosition> getRewindHistory(float seconds, long currentTick) {
-        if (this.history.isEmpty()) {
-            return null;
-        } else {
-            long targetTick = currentTick - (long) (seconds * 30.0F);
-            List<TimestampedPosition> path = new ArrayList<>();
-
-            for (TimestampedPosition position : this.history) {
-                path.add(position.copy());
-                if (position.tickNumber() <= targetTick) {
-                    break;
-                }
-            }
-            return path.isEmpty() ? null : path;
+        if (this.history.isEmpty()) return null;
+        long targetTick = currentTick - (long) (seconds * 30.0F);
+        List<TimestampedPosition> path = new ArrayList<>();
+        for (TimestampedPosition p : this.history) {
+            path.add(p.copy());
+            if (p.tickNumber() <= targetTick) break;
         }
+        return path.isEmpty() ? null : path;
     }
 
     @Nonnull
@@ -97,46 +86,54 @@ public class PositionHistoryComponent implements Component<EntityStore> {
     }
 
     public float getAvailableSeconds() {
-        if (this.history.isEmpty()) {
-            return 0.0F;
-        } else if (this.history.size() == 1) {
-            return 0.0F;
-        } else {
-            long oldestTick = this.history.getLast().tickNumber();
-            long newestTick = this.history.getFirst().tickNumber();
-            return (newestTick - oldestTick) / 30.0F;
-        }
+        if (this.history.size() < 2) return 0.0F;
+        return (this.history.getFirst().tickNumber() - this.history.getLast().tickNumber()) / 30.0F;
     }
 
-
     @Nonnull
+    @Override
     public Component<EntityStore> clone() {
-        PositionHistoryComponent cloned = new PositionHistoryComponent(this.history.size(), this.maxHistorySeconds);
-
-        for (TimestampedPosition position : this.history) {
-            cloned.history.addLast(position);
-        }
-
+        PositionHistoryComponent cloned = new PositionHistoryComponent(this.sampleIntervalTicks, this.maxHistorySeconds);
+        for (TimestampedPosition p : this.history) cloned.history.addLast(p);
         cloned.lastSampleTick = this.lastSampleTick;
         return cloned;
     }
 
     @Override
     public String toString() {
-        int var10000 = this.history.size();
-        return "PositionHistoryComponent{size=" + var10000 + ", maxSamples=" + this.maxSamples + "}";
+        return "PositionHistoryComponent{size=" + history.size() + ", maxSamples=" + maxSamples + "}";
     }
-
-    public static record MovementSnapshot(
+    public record MovementSnapshot(
             boolean onGround,
             boolean inFluid,
             boolean isSprinting,
-            boolean isCrouching
+            boolean isCrouching,
+            boolean isIdle,
+            boolean isFlying,
+            boolean isClimbing,
+            boolean isForcedCrouching,
+            boolean isHorizontalIdle,
+            boolean isFalling,
+            boolean isJumping,
+            boolean isMantling,
+            boolean isMounting,
+            boolean isRunning,
+            boolean isSitting,
+            boolean isSleeping,
+            boolean isSliding,
+            boolean isSwimJumping,
+            boolean isSwimming,
+            boolean isWalking
     ) {
-        public static final MovementSnapshot DEFAULT = new MovementSnapshot(true, true, false, false);
+        public static final MovementSnapshot DEFAULT = new MovementSnapshot(
+                true, false, false, false, true,
+                false, false, false, false, false,
+                false, false, false, false, false,
+                false, false, false, false, false
+        );
     }
 
-    public static record StatsSnapshot(
+    public record StatsSnapshot(
             float health,
             float maxHealth,
             float stamina,
@@ -145,15 +142,18 @@ public class PositionHistoryComponent implements Component<EntityStore> {
         public static final StatsSnapshot DEFAULT = new StatsSnapshot(20.0F, 20.0F, 100.0F, 100.0F);
     }
 
-    public static record TimestampedPosition(
+    public record TimestampedPosition(
             Vector3d position,
             Vector3f rotation,
             Vector3d velocity,
             MovementSnapshot movement,
             StatsSnapshot stats,
-            long tickNumber) {
+            long tickNumber
+    ) {
         public TimestampedPosition copy() {
-            return new TimestampedPosition(this.position.clone(), this.rotation.clone(), this.velocity.clone(), this.movement, this.stats, this.tickNumber);
+            return new TimestampedPosition(
+                    position.clone(), rotation.clone(), velocity.clone(),
+                    movement, stats, tickNumber);
         }
     }
 }

@@ -31,135 +31,177 @@ import org.hystuck.HyStuck;
 import org.hystuck.components.PositionHistoryComponent;
 import org.hystuck.components.RewindStateComponent;
 
-import java.util.logging.Level;
 import javax.annotation.Nonnull;
+import java.util.logging.Level;
 
 public class RewindSystem extends EntityTickingSystem<EntityStore> {
+
     private Query<EntityStore> query;
 
     @Nonnull
+    @Override
     public Query<EntityStore> getQuery() {
         if (this.query == null) {
-            this.query = Query.and(RewindStateComponent.getComponentType(), TransformComponent.getComponentType());
+            this.query = Query.and(
+                    RewindStateComponent.getComponentType(),
+                    TransformComponent.getComponentType()
+            );
         }
-
         return this.query;
     }
 
+    @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {
         return false;
     }
 
-    public void tick(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> archetypeChunk, @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> commandBuffer) {
-        RewindStateComponent rewindState = (RewindStateComponent)archetypeChunk.getComponent(index, RewindStateComponent.getComponentType());
-        if (rewindState != null) {
-            Ref<EntityStore> entityRef = archetypeChunk.getReferenceTo(index);
-            World world = ((EntityStore)store.getExternalData()).getWorld();
-            RewindStateComponent.InterpolatedState state = rewindState.tick(dt);
-            if (state == null) {
-                PositionHistoryComponent.TimestampedPosition destination = rewindState.getDestination();
-                this.teleportPlayer(entityRef, world, destination.position(), destination.rotation(), commandBuffer);
-                this.restoreSnapshotState(entityRef, store, destination);
-                commandBuffer.removeComponent(entityRef, RewindStateComponent.getComponentType());
-                this.restoreFlyingState(entityRef, store, rewindState);
-                this.removeRewindEffect(entityRef, store);
-                PositionHistoryComponent history = (PositionHistoryComponent)commandBuffer.getComponent(entityRef, PositionHistoryComponent.getComponentType());
-                if (history != null) {
-                    history.clearHistory();
-                }
+    @Override
+    public void tick(float dt, int index,
+                     @Nonnull ArchetypeChunk<EntityStore> chunk,
+                     @Nonnull Store<EntityStore> store,
+                     @Nonnull CommandBuffer<EntityStore> cb) {
 
-            } else {
-                this.teleportPlayer(entityRef, world, state.position(), state.rotation(), commandBuffer);
-                this.applyInterpolatedMovement(entityRef, store, state.movement());
-                this.applyInterpolatedStats(entityRef, store, state.stats());
-            }
-        }
-    }
+        RewindStateComponent rewindState = chunk.getComponent(index, RewindStateComponent.getComponentType());
+        if (rewindState == null) return;
 
-    private void teleportPlayer(@Nonnull Ref<EntityStore> entityRef, @Nonnull World world, @Nonnull Vector3d position, @Nonnull Vector3f rotation, @Nonnull CommandBuffer<EntityStore> commandBuffer) {
-        Teleport teleport = Teleport.createForPlayer(world, position, rotation).withoutVelocityReset();
-        commandBuffer.addComponent(entityRef, Teleport.getComponentType(), teleport);
-        HeadRotation headRotation = commandBuffer.getComponent(entityRef, HeadRotation.getComponentType());
-        if (headRotation != null) {
-            headRotation.teleportRotation(rotation);
-        }
+        Ref<EntityStore> entityRef = chunk.getReferenceTo(index);
+        World world = store.getExternalData().getWorld();
+        RewindStateComponent.InterpolatedState state = rewindState.tick(dt);
 
-    }
+        if (state == null) {
+            PositionHistoryComponent.TimestampedPosition dest = rewindState.getDestination();
 
-    private void restoreFlyingState(@Nonnull Ref<EntityStore> entityRef, @Nonnull Store<EntityStore> store, @Nonnull RewindStateComponent rewindState) {
-        MovementManager movementManager = (MovementManager)store.getComponent(entityRef, MovementManager.getComponentType());
-        MovementStatesComponent movementStatesComponent = (MovementStatesComponent)store.getComponent(entityRef, MovementStatesComponent.getComponentType());
-        PlayerRef playerRef = store.getComponent(entityRef, PlayerRef.getComponentType());
-        if (movementManager != null && movementStatesComponent != null && playerRef != null) {
-            MovementSettings settings = movementManager.getSettings();
-            MovementStates states = movementStatesComponent.getMovementStates();
-            settings.canFly = rewindState.getOriginalCanFly();
-            states.flying = rewindState.getOriginalFlying();
-            playerRef.getPacketHandler().writeNoCache(new UpdateMovementSettings(settings));
-            playerRef.getPacketHandler().writeNoCache(new SetMovementStates(new SavedMovementStates(rewindState.getOriginalFlying())));
-        }
-    }
+            teleportEntity(entityRef, world, dest.position(), dest.rotation(), cb);
+            restoreVelocity(entityRef, store, dest);
+            applyMovementStates(entityRef, store, dest.movement());
+            applyStats(entityRef, store, dest.stats());
 
-    private void removeRewindEffect(@Nonnull Ref<EntityStore> entityRef, @Nonnull Store<EntityStore> store) {
-        EffectControllerComponent effectController = (EffectControllerComponent)store.getComponent(entityRef, EffectControllerComponent.getComponentType());
-        if (effectController == null) {
-            HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] removeRewindEffect: No EffectControllerComponent");
+            cb.removeComponent(entityRef, RewindStateComponent.getComponentType());
+            restoreFlyingState(entityRef, store, rewindState);
+            removeRewindEffect(entityRef, store);
+
+            PositionHistoryComponent history = cb.getComponent(entityRef, PositionHistoryComponent.getComponentType());
+            if (history != null) history.clearHistory();
+
         } else {
-            int effectIndex = EntityEffect.getAssetMap().getIndex("Rewind");
-            HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] removeRewindEffect: effectIndex=%d, isInvulnerable=%b", effectIndex, effectController.isInvulnerable());
-            if (effectIndex >= 0) {
-                effectController.removeEffect(entityRef, effectIndex, store);
-                boolean stillInvulnerable = effectController.getActiveEffects().values().stream().anyMatch((effect) -> effect.isInvulnerable());
-                effectController.setInvulnerable(stillInvulnerable);
-                HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Effect removed, isInvulnerable now=%b", effectController.isInvulnerable());
-            } else {
-                HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] removeRewindEffect: Effect 'Rewind' not found in asset map");
-            }
-
+            teleportEntity(entityRef, world, state.position(), state.rotation(), cb);
+            applyMovementStates(entityRef, store, state.movement());
+            applyStats(entityRef, store, state.stats());
         }
     }
 
-    private void applyInterpolatedMovement(@Nonnull Ref<EntityStore> entityRef, @Nonnull Store<EntityStore> store, @Nonnull PositionHistoryComponent.MovementSnapshot movement) {
-        MovementStatesComponent movementStatesComp = store.getComponent(entityRef, MovementStatesComponent.getComponentType());
-        if (movementStatesComp != null) {
-            MovementStates states = movementStatesComp.getMovementStates();
-            states.onGround = movement.onGround();
-            states.inFluid = movement.inFluid();
-            states.sprinting = movement.isSprinting();
-            states.crouching = movement.isCrouching();
+
+    private void teleportEntity(@Nonnull Ref<EntityStore> ref, @Nonnull World world,
+                                @Nonnull Vector3d position, @Nonnull Vector3f rotation,
+                                @Nonnull CommandBuffer<EntityStore> cb) {
+        cb.addComponent(ref, Teleport.getComponentType(),
+                Teleport.createForPlayer(world, position, rotation).withoutVelocityReset());
+        HeadRotation head = cb.getComponent(ref, HeadRotation.getComponentType());
+        if (head != null) head.teleportRotation(rotation);
+    }
+
+    private void restoreVelocity(@Nonnull Ref<EntityStore> ref,
+                                 @Nonnull Store<EntityStore> store,
+                                 @Nonnull PositionHistoryComponent.TimestampedPosition dest) {
+        Velocity v = store.getComponent(ref, Velocity.getComponentType());
+        if (v != null && dest.velocity() != null) {
+            v.set(dest.velocity().getX(), dest.velocity().getY(), dest.velocity().getZ());
         }
     }
 
-    private void applyInterpolatedStats(@Nonnull Ref<EntityStore> entityRef, @Nonnull Store<EntityStore> store, @Nonnull PositionHistoryComponent.StatsSnapshot stats) {
-        EntityStatMap statMap = store.getComponent(entityRef, EntityStatsModule.get().getEntityStatMapComponentType());
-        if (statMap != null) {
-            int healthIndex = DefaultEntityStatTypes.getHealth();
-            if (statMap.get(healthIndex) != null) {
-                float currentHealth = statMap.get(healthIndex).get();
-                float targetHealth = stats.health();
-                float diff = targetHealth - currentHealth;
-                if (Math.abs(diff) > 0.01F) {
-                    statMap.addStatValue(healthIndex, diff);
-                }
-            }
+    private void applyMovementStates(@Nonnull Ref<EntityStore> ref,
+                                     @Nonnull Store<EntityStore> store,
+                                     @Nonnull PositionHistoryComponent.MovementSnapshot movement) {
+        MovementStatesComponent comp = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        if (comp == null) return;
+        MovementStates states = comp.getMovementStates();
 
-            int staminaIndex = DefaultEntityStatTypes.getStamina();
-            if (statMap.get(staminaIndex) != null) {
-                float currentStamina = statMap.get(staminaIndex).get();
-                float targetStamina = stats.stamina();
-                float diff = targetStamina - currentStamina;
-                if (Math.abs(diff) > 0.01F) {
-                    statMap.addStatValue(staminaIndex, diff);
-                }
-            }
+        states.flying = movement.isFlying();
+        states.climbing = movement.isClimbing();
+        states.forcedCrouching = movement.isForcedCrouching();
+        states.horizontalIdle = movement.isHorizontalIdle();
+        states.falling = movement.isFalling();
+        states.jumping = movement.isJumping();
+        states.mantling = movement.isMantling();
+        states.mounting = movement.isMounting();
+        states.running = movement.isRunning();
+        states.sitting = movement.isSitting();
+        states.sleeping = movement.isSleeping();
+        states.sliding = movement.isSliding();
+        states.swimJumping = movement.isSwimJumping();
+        states.swimming = movement.isSwimming();
+        states.walking = movement.isWalking();
 
+        states.onGround = movement.onGround();
+        states.inFluid = movement.inFluid();
+        states.sprinting = movement.isSprinting();
+        states.crouching = movement.isCrouching();
+        states.idle = movement.isIdle();
+    }
+
+
+    private void applyStats(@Nonnull Ref<EntityStore> ref,
+                            @Nonnull Store<EntityStore> store,
+                            @Nonnull PositionHistoryComponent.StatsSnapshot stats) {
+        EntityStatMap statMap = store.getComponent(ref, EntityStatsModule.get().getEntityStatMapComponentType());
+        if (statMap == null) return;
+
+        int healthIndex = DefaultEntityStatTypes.getHealth();
+        if (statMap.get(healthIndex) != null) {
+            float diff = stats.health() - statMap.get(healthIndex).get();
+            if (Math.abs(diff) > 0.01F) statMap.addStatValue(healthIndex, diff);
+        }
+
+        int staminaIndex = DefaultEntityStatTypes.getStamina();
+        if (statMap.get(staminaIndex) != null) {
+            float diff = stats.stamina() - statMap.get(staminaIndex).get();
+            if (Math.abs(diff) > 0.01F) statMap.addStatValue(staminaIndex, diff);
         }
     }
 
-    private void restoreSnapshotState(@Nonnull Ref<EntityStore> entityRef, @Nonnull Store<EntityStore> store, @Nonnull PositionHistoryComponent.TimestampedPosition destination) {
-        Velocity velocityComp = store.getComponent(entityRef, Velocity.getComponentType());
-        if (velocityComp != null && destination.velocity() != null) {
-            velocityComp.set(destination.velocity().getX(), destination.velocity().getY(), destination.velocity().getZ());
+    /**
+     * Используется только при завершении перемотки когда isAlive=true.
+     */
+    private void restoreHealth(@Nonnull Ref<EntityStore> ref,
+                               @Nonnull Store<EntityStore> store,
+                               float targetHealth) {
+        EntityStatMap statMap = store.getComponent(ref, EntityStatsModule.get().getEntityStatMapComponentType());
+        if (statMap == null) return;
+        int healthIndex = DefaultEntityStatTypes.getHealth();
+        if (statMap.get(healthIndex) != null) {
+            float diff = targetHealth - statMap.get(healthIndex).get();
+            if (Math.abs(diff) > 0.01F) statMap.addStatValue(healthIndex, diff);
+        }
+    }
+
+    private void restoreFlyingState(@Nonnull Ref<EntityStore> ref,
+                                    @Nonnull Store<EntityStore> store,
+                                    @Nonnull RewindStateComponent rewindState) {
+        MovementManager movementManager = store.getComponent(ref, MovementManager.getComponentType());
+        MovementStatesComponent movementStatesComp = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        PlayerRef playerRef = store.getComponent(ref, PlayerRef.getComponentType());
+        if (movementManager == null || movementStatesComp == null || playerRef == null) return;
+        MovementSettings settings = movementManager.getSettings();
+        MovementStates states = movementStatesComp.getMovementStates();
+        settings.canFly = rewindState.getOriginalCanFly();
+        states.flying = rewindState.getOriginalFlying();
+        playerRef.getPacketHandler().writeNoCache(new UpdateMovementSettings(settings));
+        playerRef.getPacketHandler().writeNoCache(new SetMovementStates(new SavedMovementStates(rewindState.getOriginalFlying())));
+    }
+
+    private void removeRewindEffect(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store) {
+        EffectControllerComponent ec = store.getComponent(ref, EffectControllerComponent.getComponentType());
+        if (ec == null) {
+            HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] removeRewindEffect: No EffectControllerComponent");
+            return;
+        }
+        int effectIndex = EntityEffect.getAssetMap().getIndex("Rewind");
+        if (effectIndex >= 0) {
+            ec.removeEffect(ref, effectIndex, store);
+            boolean stillInvulnerable = ec.getActiveEffects().values().stream().anyMatch(e -> e.isInvulnerable());
+            ec.setInvulnerable(stillInvulnerable);
+        } else {
+            HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] Effect 'Rewind' not found");
         }
     }
 }

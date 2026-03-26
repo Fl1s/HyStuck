@@ -9,6 +9,8 @@ import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.spawning.local.LocalSpawnBeacon;
+
 import org.hystuck.HyStuck;
 import org.hystuck.components.PositionHistoryComponent;
 

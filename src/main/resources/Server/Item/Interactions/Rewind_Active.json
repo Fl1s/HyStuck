@@ -19,6 +19,8 @@
   },
   "Next": {
     "0.05": "Rewind_Execute",
-    "1.5": "Rewind_Execute"
+    "0.06": "Paradox_Execute",
+    "1.5": "Rewind_Execute",
+    "1.6": "Paradox_Execute"
   }
 }

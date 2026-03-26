@@ -1,0 +1,13 @@
+{
+  "Type": "ParadoxExecute",
+  "MaxChargeTime": 1.5,
+  "MaxRewindSeconds": 10.0,
+  "PlaybackSpeed": 5.0,
+  "ClampToAvailable": true,
+  "DurabilityCost": 0.0,
+  "ConsumeItem": false,
+  "Cooldown": {
+    "CooldownId": "rewind_timetables",
+    "Cooldown": 5.0
+  }
+}
