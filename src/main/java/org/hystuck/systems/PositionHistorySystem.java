@@ -73,21 +73,8 @@ public class PositionHistorySystem extends EntityTickingSystem<EntityStore> {
                     states.sprinting,
                     states.crouching,
                     states.idle,
-                    states.flying,
-                    states.climbing,
-                    states.forcedCrouching,
-                    states.horizontalIdle,
                     states.falling,
-                    states.jumping,
-                    states.mantling,
-                    states.mounting,
-                    states.running,
-                    states.sitting,
-                    states.sleeping,
-                    states.sliding,
-                    states.swimJumping,
-                    states.swimming,
-                    states.walking
+                    states.jumping
             );
         } else {
             movement = PositionHistoryComponent.MovementSnapshot.DEFAULT;

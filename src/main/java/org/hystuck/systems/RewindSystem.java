@@ -116,27 +116,13 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
         if (comp == null) return;
         MovementStates states = comp.getMovementStates();
 
-        states.flying = movement.isFlying();
-        states.climbing = movement.isClimbing();
-        states.forcedCrouching = movement.isForcedCrouching();
-        states.horizontalIdle = movement.isHorizontalIdle();
-        states.falling = movement.isFalling();
-        states.jumping = movement.isJumping();
-        states.mantling = movement.isMantling();
-        states.mounting = movement.isMounting();
-        states.running = movement.isRunning();
-        states.sitting = movement.isSitting();
-        states.sleeping = movement.isSleeping();
-        states.sliding = movement.isSliding();
-        states.swimJumping = movement.isSwimJumping();
-        states.swimming = movement.isSwimming();
-        states.walking = movement.isWalking();
-
         states.onGround = movement.onGround();
         states.inFluid = movement.inFluid();
         states.sprinting = movement.isSprinting();
         states.crouching = movement.isCrouching();
         states.idle = movement.isIdle();
+        states.falling = movement.isFalling();
+        states.jumping = movement.isJumping();
     }
 
 
@@ -158,22 +144,6 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
             if (Math.abs(diff) > 0.01F) statMap.addStatValue(staminaIndex, diff);
         }
     }
-
-    /**
-     * Используется только при завершении перемотки когда isAlive=true.
-     */
-    private void restoreHealth(@Nonnull Ref<EntityStore> ref,
-                               @Nonnull Store<EntityStore> store,
-                               float targetHealth) {
-        EntityStatMap statMap = store.getComponent(ref, EntityStatsModule.get().getEntityStatMapComponentType());
-        if (statMap == null) return;
-        int healthIndex = DefaultEntityStatTypes.getHealth();
-        if (statMap.get(healthIndex) != null) {
-            float diff = targetHealth - statMap.get(healthIndex).get();
-            if (Math.abs(diff) > 0.01F) statMap.addStatValue(healthIndex, diff);
-        }
-    }
-
     private void restoreFlyingState(@Nonnull Ref<EntityStore> ref,
                                     @Nonnull Store<EntityStore> store,
                                     @Nonnull RewindStateComponent rewindState) {

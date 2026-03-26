@@ -58,47 +58,23 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
         Vector3f rotation = headRotation.getRotation();
 
         MovementStatesComponent movComp = chunk.getComponent(index, MovementStatesComponent.getComponentType());
-        boolean idle = true;
         boolean onGround = true;
+        boolean inFluid = false;
         boolean sprinting = false;
         boolean crouching = false;
-        boolean flying = false;
-        boolean climbing = false;
-        boolean forcedCrouching = false;
-        boolean horizontalIdle = false;
+        boolean idle = true;
         boolean falling = false;
         boolean jumping = false;
-        boolean mantling = false;
-        boolean mounting = false;
-        boolean running = false;
-        boolean sitting = false;
-        boolean sleeping = false;
-        boolean sliding = false;
-        boolean swimJumping = false;
-        boolean swimming = false;
-        boolean walking = false;
 
         if (movComp != null) {
             MovementStates states = movComp.getMovementStates();
-            idle = states.idle;
             onGround = states.onGround;
+            inFluid = states.inFluid;
             sprinting = states.sprinting;
             crouching = states.crouching;
-            flying = states.flying;
-            climbing = states.climbing;
-            forcedCrouching = states.forcedCrouching;
-            horizontalIdle = states.horizontalIdle;
+            idle = states.idle;
             falling = states.falling;
             jumping = states.jumping;
-            mantling = states.mantling;
-            mounting = states.mounting;
-            running = states.running;
-            sitting = states.sitting;
-            sleeping = states.sleeping;
-            sliding = states.sliding;
-            swimJumping = states.swimJumping;
-            swimming = states.swimming;
-            walking = states.walking;
         }
 
         recording.maybeSample(
@@ -106,24 +82,12 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
                 position,
                 rotation,
                 onGround,
+                inFluid,
                 sprinting,
                 crouching,
                 idle,
-                flying,
-                climbing,
-                forcedCrouching,
-                horizontalIdle,
                 falling,
-                jumping,
-                mantling,
-                mounting,
-                running,
-                sitting,
-                sleeping,
-                sliding,
-                swimJumping,
-                swimming,
-                walking
+                jumping
         );
     }
 }

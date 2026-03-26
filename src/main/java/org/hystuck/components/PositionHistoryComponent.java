@@ -21,10 +21,6 @@ public class PositionHistoryComponent implements Component<EntityStore> {
     private final int maxHistorySeconds;
     private final int maxSamples;
 
-    public PositionHistoryComponent() {
-        this(1, 10);
-    }
-
     public PositionHistoryComponent(int sampleIntervalTicks, int maxHistorySeconds) {
         this.history = new ArrayDeque<>();
         this.lastSampleTick = -1L;
@@ -89,7 +85,6 @@ public class PositionHistoryComponent implements Component<EntityStore> {
         if (this.history.size() < 2) return 0.0F;
         return (this.history.getFirst().tickNumber() - this.history.getLast().tickNumber()) / 30.0F;
     }
-
     @Nonnull
     @Override
     public Component<EntityStore> clone() {
@@ -109,27 +104,12 @@ public class PositionHistoryComponent implements Component<EntityStore> {
             boolean isSprinting,
             boolean isCrouching,
             boolean isIdle,
-            boolean isFlying,
-            boolean isClimbing,
-            boolean isForcedCrouching,
-            boolean isHorizontalIdle,
             boolean isFalling,
-            boolean isJumping,
-            boolean isMantling,
-            boolean isMounting,
-            boolean isRunning,
-            boolean isSitting,
-            boolean isSleeping,
-            boolean isSliding,
-            boolean isSwimJumping,
-            boolean isSwimming,
-            boolean isWalking
+            boolean isJumping
     ) {
         public static final MovementSnapshot DEFAULT = new MovementSnapshot(
                 true, false, false, false, true,
-                false, false, false, false, false,
-                false, false, false, false, false,
-                false, false, false, false, false
+                false, false
         );
     }
 

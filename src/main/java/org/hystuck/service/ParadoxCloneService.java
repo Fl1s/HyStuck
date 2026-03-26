@@ -6,6 +6,7 @@ import com.hypixel.hytale.math.vector.Vector3f;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.*;
+import com.hypixel.hytale.server.core.modules.entity.player.PlayerSkinComponent;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -77,7 +78,7 @@ public final class ParadoxCloneService {
 
         ModelComponent playerModel = cb.getComponent(playerRef, ModelComponent.getComponentType());
 
-        Ref<EntityStore> cloneRef = spawnCloneEntity(cb, spawnPos, spawnRot, playerModel, cloneComponent);
+        Ref<EntityStore> cloneRef = spawnCloneEntity(cb, spawnPos, spawnRot, playerModel, cloneComponent, playerRef);
         if (cloneRef == null) {
             HyStuck.get().getLogger().at(Level.WARNING).log("[ParadoxClone] Failed to spawn clone entity");
             return new SpawnResult.SpawnFailed();
@@ -93,7 +94,8 @@ public final class ParadoxCloneService {
                                                      @Nonnull Vector3d position,
                                                      @Nonnull Vector3f rotation,
                                                      ModelComponent playerModel,
-                                                     ParadoxCloneComponent cloneComponent) {
+                                                     ParadoxCloneComponent cloneComponent,
+                                                     @Nonnull Ref<EntityStore> playerRef) {
 
         Holder<EntityStore> holder = EntityStore.REGISTRY.newHolder();
 
@@ -103,23 +105,25 @@ public final class ParadoxCloneService {
         if (playerModel != null) {
             holder.addComponent(ModelComponent.getComponentType(),
                     new ModelComponent(playerModel.getModel()));
-
             holder.addComponent(PersistentModel.getComponentType(),
                     new PersistentModel(playerModel.getModel().toReference()));
+            if (playerModel.getModel().getBoundingBox() != null) {
+                holder.addComponent(BoundingBox.getComponentType(),
+                        new BoundingBox(playerModel.getModel().getBoundingBox()));
+            }
         }
 
-        if (playerModel != null && playerModel.getModel().getBoundingBox() != null) {
-            holder.addComponent(BoundingBox.getComponentType(),
-                    new BoundingBox(playerModel.getModel().getBoundingBox()));
+        PlayerSkinComponent playerSkin = cb.getComponent(playerRef,
+                PlayerSkinComponent.getComponentType());
+        if (playerSkin != null) {
+            holder.addComponent(PlayerSkinComponent.getComponentType(),
+                    (PlayerSkinComponent) playerSkin.clone());
         }
 
         holder.addComponent(HeadRotation.getComponentType(), new HeadRotation(rotation));
         holder.addComponent(MovementStatesComponent.getComponentType(), new MovementStatesComponent());
-
         holder.addComponent(ParadoxCloneComponent.getComponentType(), cloneComponent);
-
         holder.ensureComponent(UUIDComponent.getComponentType());
-
         holder.addComponent(NetworkId.getComponentType(),
                 new NetworkId(cb.getExternalData().takeNextNetworkId()));
 

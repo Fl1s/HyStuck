@@ -10,7 +10,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.*;
-import org.hystuck.interactions.ParadoxExecuteInteraction;
+//import org.hystuck.interactions.ParadoxExecuteInteraction;
 import org.hystuck.interactions.RewindExecuteInteraction;
 import org.hystuck.systems.*;
 
@@ -21,8 +21,8 @@ public class HyStuck extends JavaPlugin {
     public static final boolean DEBUG = false;
     private static HyStuck instance;
 
-    private int positionSampleIntervalTicks = 3;
-    private int maxHistorySeconds = 10;
+    private final int positionSampleIntervalTicks = 2;
+    private final int maxHistorySeconds = 10;
 
     private ComponentType<EntityStore, PositionHistoryComponent> positionHistoryComponentType;
     private ComponentType<EntityStore, RewindStateComponent> rewindStateComponentType;
@@ -30,6 +30,7 @@ public class HyStuck extends JavaPlugin {
 
     private ComponentType<EntityStore, PlayerRecordingComponent> playerRecordingComponentType;
     private ComponentType<EntityStore, ParadoxCloneComponent> paradoxCloneComponentType;
+    private ComponentType<EntityStore, RewindPendingComponent> rewindPendingComponentType;
 
     @Nonnull
     public static HyStuck get() {
@@ -53,6 +54,11 @@ public class HyStuck extends JavaPlugin {
                 () -> {
                     throw new UnsupportedOperationException("Must be created with parameters");
                 });
+        rewindPendingComponentType = EntityStore.REGISTRY.registerComponent(
+                RewindPendingComponent.class,
+                () -> {
+                    throw new UnsupportedOperationException("Must be created with parameters");
+                });
 
         mobTargetComponentType = EntityStore.REGISTRY.registerComponent(
                 MobTargetComponent.class, MobTargetComponent::new);
@@ -71,6 +77,7 @@ public class HyStuck extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new PositionHistorySystem());
         getEntityStoreRegistry().registerSystem(new MobCollectorSystem());
         getEntityStoreRegistry().registerSystem(new MobTargetingSystem());
+        getEntityStoreRegistry().registerSystem(new RewindCompletionSystem());
         getEntityStoreRegistry().registerSystem(new RewindSystem());
 
         getEntityStoreRegistry().registerSystem(new PlayerRecordingSystem());
@@ -80,8 +87,8 @@ public class HyStuck extends JavaPlugin {
 
         getCodecRegistry(Interaction.CODEC).register(
                 "RewindExecute", RewindExecuteInteraction.class, RewindExecuteInteraction.CODEC);
-        getCodecRegistry(Interaction.CODEC).register(
-                "ParadoxExecute", ParadoxExecuteInteraction.class, ParadoxExecuteInteraction.CODEC);
+//        getCodecRegistry(Interaction.CODEC).register(
+//                "ParadoxExecute", ParadoxExecuteInteraction.class, ParadoxExecuteInteraction.CODEC);
 
         getLogger().at(Level.INFO).log("HyStuck setup complete");
     }
@@ -108,6 +115,11 @@ public class HyStuck extends JavaPlugin {
     @Nonnull
     public ComponentType<EntityStore, PositionHistoryComponent> getPositionHistoryComponentType() {
         return positionHistoryComponentType;
+    }
+
+    @Nonnull
+    public ComponentType<EntityStore, RewindPendingComponent> getRewindPendingComponentType() {
+        return rewindPendingComponentType;
     }
 
     @Nonnull

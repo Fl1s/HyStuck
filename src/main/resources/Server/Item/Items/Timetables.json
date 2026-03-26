@@ -3,6 +3,9 @@
     "Name": "Timetable",
     "Description": "Thingo that allows you travel through time"
   },
+  "Categories": [
+    "Items.Tools"
+  ],
   "Id": "time_tables",
   "Icon": "Icons/ItemsGenerated/Timetables.png",
   "Model": "Items/Timetables/model.blockymodel",
@@ -12,9 +15,9 @@
   "Scale": 3,
   "Rotation": [0, 180, 0],
   "IconProperties": {
-    "Scale": 0.85,
-    "Rotation": [20, -250, 0],
-    "Translation": [0, -30]
+    "Scale": 2,
+    "Rotation": [35, 35, 5],
+    "Translation": [-1, -2]
   },
   "MaxStack": 1,
   "Quality": "Legendary",

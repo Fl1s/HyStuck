@@ -72,24 +72,12 @@ public class ParadoxCloneSystem extends EntityTickingSystem<EntityStore> {
         if (movComp != null) {
             var states = movComp.getMovementStates();
             states.onGround        = frame.onGround();
-            states.sprinting       = frame.sprinting();
-            states.crouching       = frame.crouching();
-            states.idle            = frame.idle();
-            states.flying          = frame.flying();
-            states.climbing        = frame.climbing();
-            states.forcedCrouching = frame.forcedCrouching();
-            states.horizontalIdle  = frame.horizontalIdle();
-            states.falling         = frame.falling();
-            states.jumping         = frame.jumping();
-            states.mantling        = frame.mantling();
-            states.mounting        = frame.mounting();
-            states.running         = frame.running();
-            states.sitting         = frame.sitting();
-            states.sleeping        = frame.sleeping();
-            states.sliding         = frame.sliding();
-            states.swimJumping     = frame.swimJumping();
-            states.swimming        = frame.swimming();
-            states.walking         = frame.walking();
+            states.inFluid = frame.inFluid();
+            states.sprinting       = frame.isSprinting();
+            states.crouching       = frame.isCrouching();
+            states.idle            = frame.isIdle();
+            states.falling        = frame.isFalling();
+            states.jumping         = frame.isJumping();
         }
     }
 }

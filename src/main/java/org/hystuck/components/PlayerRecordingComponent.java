@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -31,24 +32,13 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
                                @Nonnull Vector3d position,
                                @Nonnull Vector3f rotation,
                                boolean onGround,
+                               boolean inFluid,
                                boolean sprinting,
                                boolean crouching,
                                boolean idle,
-                               boolean flying,
-                               boolean climbing,
-                               boolean forcedCrouching,
-                               boolean horizontalIdle,
                                boolean falling,
-                               boolean jumping,
-                               boolean mantling,
-                               boolean mounting,
-                               boolean running,
-                               boolean sitting,
-                               boolean sleeping,
-                               boolean sliding,
-                               boolean swimJumping,
-                               boolean swimming,
-                               boolean walking) {
+                               boolean jumping
+    ) {
         if (lastSampleTick >= 0 && currentTick - lastSampleTick < sampleIntervalTicks) {
             return false;
         }
@@ -59,24 +49,12 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
                 position.clone(),
                 rotation.clone(),
                 onGround,
+                inFluid,
                 sprinting,
                 crouching,
                 idle,
-                flying,
-                climbing,
-                forcedCrouching,
-                horizontalIdle,
                 falling,
                 jumping,
-                mantling,
-                mounting,
-                running,
-                sitting,
-                sleeping,
-                sliding,
-                swimJumping,
-                swimming,
-                walking,
                 currentTick
         ));
         lastSampleTick = currentTick;
@@ -85,7 +63,7 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
 
     @Nonnull
     public List<Frame> extractPlaybackFrames(float seconds, long currentTick) {
-        long cutoffTick = currentTick - (long)(seconds * 30.0F);
+        long cutoffTick = currentTick - (long) (seconds * 30.0F);
         List<Frame> result = new ArrayList<>();
         for (Frame f : frames) {
             if (f.tickNumber() >= cutoffTick) {
@@ -121,24 +99,31 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
             Vector3d position,
             Vector3f rotation,
             boolean onGround,
-            boolean sprinting,
-            boolean crouching,
-            boolean idle,
-            boolean flying,
-            boolean climbing,
-            boolean forcedCrouching,
-            boolean horizontalIdle,
-            boolean falling,
-            boolean jumping,
-            boolean mantling,
-            boolean mounting,
-            boolean running,
-            boolean sitting,
-            boolean sleeping,
-            boolean sliding,
-            boolean swimJumping,
-            boolean swimming,
-            boolean walking,
+            boolean inFluid,
+            boolean isSprinting,
+            boolean isCrouching,
+            boolean isIdle,
+            boolean isFalling,
+            boolean isJumping,
             long tickNumber
-    ) {}
+    ) {
+    }
+
+    public sealed interface ActionEvent {
+
+        record MeleeAttack(
+                @Nonnull Vector3f direction,
+                @Nullable String targetEntityId
+        ) implements ActionEvent {
+        }
+
+        record ItemUse(
+                @Nonnull String interactionId,
+                float chargeSeconds
+        ) implements ActionEvent {
+        }
+
+        record Block() implements ActionEvent {
+        }
+    }
 }
