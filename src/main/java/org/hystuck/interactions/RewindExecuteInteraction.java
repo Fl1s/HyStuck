@@ -20,8 +20,10 @@ import org.hystuck.HyStuck;
 import org.hystuck.components.NearbyMobComponent;
 import org.hystuck.components.NearbyPlayerComponent;
 import org.hystuck.components.PlayerRecordingComponent;
+import org.hystuck.components.RewindPendingComponent;
 import org.hystuck.service.ParadoxCloneService;
 import org.hystuck.service.RewindService;
+import org.hystuck.service.RewindTracker;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -31,44 +33,6 @@ import java.util.logging.Level;
 public class RewindExecuteInteraction extends SimpleInstantInteraction {
 
     public static BuilderCodec<RewindExecuteInteraction> CODEC;
-
-    static {
-        BuilderCodec.Builder<RewindExecuteInteraction> b = BuilderCodec.builder(
-                        RewindExecuteInteraction.class,
-                        RewindExecuteInteraction::new,
-                        SimpleInstantInteraction.CODEC)
-                .documentation("Unified Rewind + Paradox clone spawn interaction.")
-
-                .appendInherited(new KeyedCodec<>("MaxChargeTime", Codec.FLOAT),
-                        (i, v) -> i.maxChargeTime = v, i -> i.maxChargeTime,
-                        (i, p) -> i.maxChargeTime = p.maxChargeTime).documentation("Maximum charge duration").add()
-
-                .appendInherited(new KeyedCodec<>("MaxRewindSeconds", Codec.FLOAT),
-                        (i, v) -> i.maxRewindSeconds = v, i -> i.maxRewindSeconds,
-                        (i, p) -> i.maxRewindSeconds = p.maxRewindSeconds).documentation("Maximum rewind duration").add()
-
-                .appendInherited(new KeyedCodec<>("ClampToAvailable", Codec.BOOLEAN),
-                        (i, v) -> i.clampToAvailable = v, i -> i.clampToAvailable,
-                        (i, p) -> i.clampToAvailable = p.clampToAvailable).documentation("Clamp rewind to available history").add()
-
-                .appendInherited(new KeyedCodec<>("DurabilityCost", Codec.DOUBLE),
-                        (i, v) -> i.durabilityCost = v, i -> i.durabilityCost,
-                        (i, p) -> i.durabilityCost = p.durabilityCost).documentation("Durability consumed").add()
-
-                .appendInherited(new KeyedCodec<>("ConsumeItem", Codec.BOOLEAN),
-                        (i, v) -> i.consumeItem = v, i -> i.consumeItem,
-                        (i, p) -> i.consumeItem = p.consumeItem).documentation("Whether to consume item").add()
-
-                .appendInherited(new KeyedCodec<>("Cooldown", RootInteraction.COOLDOWN_CODEC),
-                        (i, v) -> i.cooldown = v, i -> i.cooldown,
-                        (i, p) -> i.cooldown = p.cooldown).documentation("Cooldown triggered").add()
-
-                .appendInherited(new KeyedCodec<>("PlaybackSpeed", Codec.FLOAT),
-                        (i, v) -> i.playbackSpeed = v, i -> i.playbackSpeed,
-                        (i, p) -> i.playbackSpeed = p.playbackSpeed).documentation("Playback speed multiplier").add();
-
-        CODEC = b.build();
-    }
 
     protected float maxChargeTime = 2.0F;
     protected float maxRewindSeconds = 10.0F;
@@ -124,34 +88,34 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
         float chargeValue = Math.min(context.getChain().getTimeInSeconds(), this.maxChargeTime);
         float normalizedCharge = chargeValue / this.maxChargeTime;
         float rewindSeconds = normalizedCharge * this.maxRewindSeconds;
+        World world = cb.getExternalData().getWorld();
+        int rewound = 0;
+        int skipped = 0;
+
+        RewindTracker.reset();
 
         NearbyMobComponent mobTarget = cb.getComponent(playerRef, NearbyMobComponent.getComponentType());
         if (mobTarget == null || !mobTarget.hasMobs()) {
             fail(context);
             HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] No mobs in chunk radius to rewind");
-            return;
-        }
+        } else {
+            List<Ref<EntityStore>> mobs = mobTarget.getNearbyMobs();
 
-        List<Ref<EntityStore>> mobs = mobTarget.getNearbyMobs();
-        World world = cb.getExternalData().getWorld();
-        int rewound = 0;
-        int skipped = 0;
-        for (Ref<EntityStore> mobRef : mobs) {
-            RewindService.RewindResult result = RewindService.triggerRewind(mobRef, cb, world, rewindSeconds, this.clampToAvailable, this.playbackSpeed);
-            if (result instanceof RewindService.RewindResult.Success || result instanceof RewindService.RewindResult.AlreadyRewinding) {
-                rewound++;
-            } else {
-                skipped++;
-                HyStuck.get().getLogger().at(Level.FINE).log("[Rewind] Skipped mob: %s", RewindService.getErrorMessage(result));
+            for (Ref<EntityStore> mobRef : mobs) {
+                RewindService.RewindResult result = RewindService.triggerRewind(mobRef, cb, world, rewindSeconds, this.clampToAvailable, this.playbackSpeed);
+                if (result instanceof RewindService.RewindResult.Success || result instanceof RewindService.RewindResult.AlreadyRewinding) {
+                    rewound++;
+                } else {
+                    skipped++;
+                    HyStuck.get().getLogger().at(Level.FINE).log("[Rewind] Skipped mob: %s", RewindService.getErrorMessage(result));
+                }
             }
+            if (rewound == 0) {
+                fail(context);
+                HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] All %d mob(s) skipped (no history or already rewinding)", mobs.size());
+            }
+            HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Rewound %d mob(s) for %.1fs (skipped=%d)", rewound, rewindSeconds, skipped);
         }
-        if (rewound == 0) {
-            fail(context);
-            HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] All %d mob(s) skipped (no history or already rewinding)", mobs.size());
-            return;
-        }
-
-        HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Rewound %d mob(s) for %.1fs (skipped=%d)", rewound, rewindSeconds, skipped);
 
         NearbyPlayerComponent nearbyPlayers = cb.getComponent(playerRef, NearbyPlayerComponent.getComponentType());
         if (nearbyPlayers != null) {
@@ -165,7 +129,11 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
             }
         }
 
-        ParadoxCloneService.SpawnResult spawnResult =
+        cb.addComponent(playerRef,
+                RewindPendingComponent.getComponentType(),
+                new RewindPendingComponent(rewindSeconds));
+
+/*        ParadoxCloneService.SpawnResult spawnResult =
                 ParadoxCloneService.spawnClone(playerRef, cb, world, rewindSeconds);
 
         if (!(spawnResult instanceof ParadoxCloneService.SpawnResult.Success)) {
@@ -178,8 +146,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
             };
             HyStuck.get().getLogger().at(Level.WARNING).log("[RewindExecuteInteraction] Clone spawn failed: " + msg);
             fail(context);
-            return;
-        }
+        }*/
 
         HyStuck.get().getLogger().at(Level.INFO).log(
                 "[RewindExecuteInteraction] Player rewinded for %.1fs + clone spawned", rewindSeconds);
@@ -244,5 +211,42 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
                 + ", maxRewindSeconds=" + maxRewindSeconds
                 + ", clampToAvailable=" + clampToAvailable
                 + "} " + super.toString();
+    }
+    static {
+        BuilderCodec.Builder<RewindExecuteInteraction> b = BuilderCodec.builder(
+                        RewindExecuteInteraction.class,
+                        RewindExecuteInteraction::new,
+                        SimpleInstantInteraction.CODEC)
+                .documentation("Unified Rewind + Paradox clone spawn interaction.")
+
+                .appendInherited(new KeyedCodec<>("MaxChargeTime", Codec.FLOAT),
+                        (i, v) -> i.maxChargeTime = v, i -> i.maxChargeTime,
+                        (i, p) -> i.maxChargeTime = p.maxChargeTime).documentation("Maximum charge duration").add()
+
+                .appendInherited(new KeyedCodec<>("MaxRewindSeconds", Codec.FLOAT),
+                        (i, v) -> i.maxRewindSeconds = v, i -> i.maxRewindSeconds,
+                        (i, p) -> i.maxRewindSeconds = p.maxRewindSeconds).documentation("Maximum rewind duration").add()
+
+                .appendInherited(new KeyedCodec<>("ClampToAvailable", Codec.BOOLEAN),
+                        (i, v) -> i.clampToAvailable = v, i -> i.clampToAvailable,
+                        (i, p) -> i.clampToAvailable = p.clampToAvailable).documentation("Clamp rewind to available history").add()
+
+                .appendInherited(new KeyedCodec<>("DurabilityCost", Codec.DOUBLE),
+                        (i, v) -> i.durabilityCost = v, i -> i.durabilityCost,
+                        (i, p) -> i.durabilityCost = p.durabilityCost).documentation("Durability consumed").add()
+
+                .appendInherited(new KeyedCodec<>("ConsumeItem", Codec.BOOLEAN),
+                        (i, v) -> i.consumeItem = v, i -> i.consumeItem,
+                        (i, p) -> i.consumeItem = p.consumeItem).documentation("Whether to consume item").add()
+
+                .appendInherited(new KeyedCodec<>("Cooldown", RootInteraction.COOLDOWN_CODEC),
+                        (i, v) -> i.cooldown = v, i -> i.cooldown,
+                        (i, p) -> i.cooldown = p.cooldown).documentation("Cooldown triggered").add()
+
+                .appendInherited(new KeyedCodec<>("PlaybackSpeed", Codec.FLOAT),
+                        (i, v) -> i.playbackSpeed = v, i -> i.playbackSpeed,
+                        (i, p) -> i.playbackSpeed = p.playbackSpeed).documentation("Playback speed multiplier").add();
+
+        CODEC = b.build();
     }
 }

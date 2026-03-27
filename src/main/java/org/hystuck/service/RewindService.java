@@ -95,12 +95,13 @@ public final class RewindService {
                         RewindStateComponent rewindState = new RewindStateComponent(rewindPath, currentTick, seconds, speedMultiplier, originalCanFly, originalFlying);
                         if (commandBuffer != null) {
                             commandBuffer.addComponent(ref, RewindStateComponent.getComponentType(), rewindState);
+                            RewindTracker.increment();
                         } else {
                             accessor.addComponent(ref, RewindStateComponent.getComponentType(), rewindState);
                         }
 
                         applyRewindEffect(ref, accessor, playerRef, seconds);
-                        history.clearHistory();
+//                        history.clearHistory();
                         return new RewindResult.Success(seconds);
                     } else {
                         return new RewindResult.PathCalculationFailed();

@@ -18,10 +18,12 @@ import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsModule;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import org.hystuck.HyStuck;
 import org.hystuck.components.PlayerRecordingComponent;
 import org.hystuck.components.RewindStateComponent;
 
 import javax.annotation.Nonnull;
+import java.util.logging.Level;
 
 public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
 
@@ -34,7 +36,8 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
             query = Query.and(
                     PlayerRecordingComponent.getComponentType(),
                     PlayerRef.getComponentType(),
-                    TransformComponent.getComponentType()
+                    TransformComponent.getComponentType(),
+                    HeadRotation.getComponentType()
             );
         }
         return query;
@@ -61,7 +64,8 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
         long worldTick = store.getExternalData().getWorld().getTick();
         Vector3d position = transform.getPosition();
         Vector3f rotation = transform.getRotation();
-        Vector3f headRot = headRotation.getRotation();
+        Vector3f headRot = headRotation != null ?
+                headRotation.getRotation() : transform.getRotation();
 
         MovementStatesComponent movComp = chunk.getComponent(index, MovementStatesComponent.getComponentType());
         boolean onGround = true;

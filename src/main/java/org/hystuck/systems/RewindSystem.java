@@ -30,6 +30,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
 import org.hystuck.components.PositionHistoryComponent;
 import org.hystuck.components.RewindStateComponent;
+import org.hystuck.service.RewindTracker;
 
 import javax.annotation.Nonnull;
 import java.util.logging.Level;
@@ -77,6 +78,7 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
             applyStats(entityRef, store, dest.stats());
 
             cb.removeComponent(entityRef, RewindStateComponent.getComponentType());
+            RewindTracker.decrement();
             restoreFlyingState(entityRef, store, rewindState);
             removeRewindEffect(entityRef, store);
 

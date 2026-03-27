@@ -54,13 +54,15 @@ public final class ParadoxCloneService {
         }
 
         TransformComponent transform = cb.getComponent(playerRef, TransformComponent.getComponentType());
-        HeadRotation headRot = cb.getComponent(playerRef, HeadRotation.getComponentType());
-        if (transform == null || headRot == null) {
+        HeadRotation headRotation = cb.getComponent(playerRef, HeadRotation.getComponentType());
+
+        if (transform == null || headRotation == null) {
             return new SpawnResult.SpawnFailed();
         }
 
         Vector3d spawnPos = transform.getPosition().clone();
         Vector3f spawnRot = transform.getRotation().clone();
+        Vector3f headRot = headRotation.getRotation().clone();
 
 
         long endTick = currentTick + (long) (seconds * 30.0F);
@@ -75,7 +77,7 @@ public final class ParadoxCloneService {
 
         ModelComponent playerModel = cb.getComponent(playerRef, ModelComponent.getComponentType());
 
-        Ref<EntityStore> cloneRef = spawnCloneEntity(cb, spawnPos, spawnRot, headRot.getRotation(), playerModel, cloneComponent, playerRef);
+        Ref<EntityStore> cloneRef = spawnCloneEntity(cb, spawnPos, spawnRot, headRot, playerModel, cloneComponent, playerRef);
         if (cloneRef == null) {
             HyStuck.get().getLogger().at(Level.WARNING).log("[ParadoxClone] Failed to spawn clone entity");
             return new SpawnResult.SpawnFailed();
@@ -100,6 +102,8 @@ public final class ParadoxCloneService {
 
         holder.addComponent(TransformComponent.getComponentType(),
                 new TransformComponent(position.clone(), rotation.clone()));
+        holder.addComponent(HeadRotation.getComponentType()
+                , new HeadRotation(headRotation.clone()));
 
         if (playerModel != null) {
             holder.addComponent(ModelComponent.getComponentType(),
@@ -111,8 +115,6 @@ public final class ParadoxCloneService {
                         new BoundingBox(playerModel.getModel().getBoundingBox()));
             }
             holder.addComponent(Velocity.getComponentType(), new Velocity());
-/*            holder.addComponent(PhysicsBodyComponent.getComponentType(),
-                    PhysicsBodyComponent.createKinematic());*/
         }
 
 
@@ -123,7 +125,6 @@ public final class ParadoxCloneService {
                     (PlayerSkinComponent) playerSkin.clone());
         }
 
-        holder.addComponent(HeadRotation.getComponentType(), new HeadRotation(headRotation));
         holder.addComponent(MovementStatesComponent.getComponentType(), new MovementStatesComponent());
         holder.addComponent(ParadoxCloneComponent.getComponentType(), cloneComponent);
         holder.ensureComponent(UUIDComponent.getComponentType());

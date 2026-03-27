@@ -62,7 +62,7 @@ public class ParadoxCloneSystem extends EntityTickingSystem<EntityStore> {
 
         if (clone.isFinished()) {
             HyStuck.get().getLogger().at(Level.INFO).log(
-                    "[ParadoxClone] Playback complete — despawning clone");
+                    "[ParadoxClone] Complete // Despawning clone");
             // TODO: эффект исчезновения (частицы, звук)
             cb.removeEntity(ref, RemoveReason.REMOVE);
             return;
@@ -72,18 +72,13 @@ public class ParadoxCloneSystem extends EntityTickingSystem<EntityStore> {
         PlayerRecordingComponent.Frame frame = clone.advance(dt, sampleInterval);
         if (frame == null) return;
 
-        Teleport teleport = Teleport.createForPlayer(world, frame.position(), frame.rotation())
+        Teleport teleport = Teleport.createExact(frame.position(), frame.rotation(), frame.headRotation())
                 .withoutVelocityReset();
         cb.addComponent(ref, Teleport.getComponentType(), teleport);
 
         Velocity velocity = chunk.getComponent(index, Velocity.getComponentType());
         if (velocity != null) {
             velocity.set(0, 0, 0);
-        }
-
-        HeadRotation headRotation = chunk.getComponent(index, HeadRotation.getComponentType());
-        if (headRotation != null) {
-            headRotation.teleportRotation(frame.headRotation());
         }
 
         MovementStatesComponent movComp = chunk.getComponent(index, MovementStatesComponent.getComponentType());
