@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.PositionHistoryComponent;
+import org.hystuck.systems.buffers.MobBuffer;
 
 import javax.annotation.Nonnull;
 
@@ -49,7 +50,6 @@ public class MobCollectorSystem extends EntityTickingSystem<EntityStore> {
 
         MobBuffer.add(
                 chunk.getReferenceTo(index),
-                transform.getPosition().clone(),
-                transform.getRotation().clone());
+                transform.getPosition().clone());
     }
 }

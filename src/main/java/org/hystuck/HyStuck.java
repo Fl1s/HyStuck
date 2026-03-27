@@ -10,7 +10,6 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.*;
-//import org.hystuck.interactions.ParadoxExecuteInteraction;
 import org.hystuck.interactions.RewindExecuteInteraction;
 import org.hystuck.systems.*;
 
@@ -21,24 +20,25 @@ public class HyStuck extends JavaPlugin {
     public static final boolean DEBUG = false;
     private static HyStuck instance;
 
-    private final int positionSampleIntervalTicks = 2;
-    private final int maxHistorySeconds = 10;
+    private final int positionSampleIntervalTicks = 1;
+    private final int maxHistorySeconds = 600;
 
     private ComponentType<EntityStore, PositionHistoryComponent> positionHistoryComponentType;
     private ComponentType<EntityStore, RewindStateComponent> rewindStateComponentType;
-    private ComponentType<EntityStore, MobTargetComponent> mobTargetComponentType;
+    private ComponentType<EntityStore, NearbyMobComponent> nearbyMobComponentType;
+    private ComponentType<EntityStore, NearbyPlayerComponent> nearbyPlayerComponentType;
 
     private ComponentType<EntityStore, PlayerRecordingComponent> playerRecordingComponentType;
     private ComponentType<EntityStore, ParadoxCloneComponent> paradoxCloneComponentType;
     private ComponentType<EntityStore, RewindPendingComponent> rewindPendingComponentType;
 
+    public HyStuck(@Nonnull JavaPluginInit init) {
+        super(init);
+    }
+
     @Nonnull
     public static HyStuck get() {
         return instance;
-    }
-
-    public HyStuck(@Nonnull JavaPluginInit init) {
-        super(init);
     }
 
     @Override
@@ -60,8 +60,11 @@ public class HyStuck extends JavaPlugin {
                     throw new UnsupportedOperationException("Must be created with parameters");
                 });
 
-        mobTargetComponentType = EntityStore.REGISTRY.registerComponent(
-                MobTargetComponent.class, MobTargetComponent::new);
+        nearbyMobComponentType = EntityStore.REGISTRY.registerComponent(
+                NearbyMobComponent.class, NearbyMobComponent::new);
+
+        nearbyPlayerComponentType = EntityStore.REGISTRY.registerComponent(
+                NearbyPlayerComponent.class, NearbyPlayerComponent::new);
 
         playerRecordingComponentType = EntityStore.REGISTRY.registerComponent(
                 PlayerRecordingComponent.class,
@@ -77,6 +80,8 @@ public class HyStuck extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new PositionHistorySystem());
         getEntityStoreRegistry().registerSystem(new MobCollectorSystem());
         getEntityStoreRegistry().registerSystem(new MobTargetingSystem());
+        getEntityStoreRegistry().registerSystem(new PlayerCollectorSystem());
+        getEntityStoreRegistry().registerSystem(new PlayerTargetingSystem());
         getEntityStoreRegistry().registerSystem(new RewindCompletionSystem());
         getEntityStoreRegistry().registerSystem(new RewindSystem());
 
@@ -84,6 +89,9 @@ public class HyStuck extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new ParadoxCloneSystem());
 
         getEventRegistry().registerGlobal(PlayerReadyEvent.class, this::onPlayerReady);
+//        getEventRegistry().registerGlobal(PlayerMeleeAttackEvent.class, this::onPlayerAttack);
+//        getEventRegistry().registerGlobal(EntityEvent.class, this::onEntityDamage);
+
 
         getCodecRegistry(Interaction.CODEC).register(
                 "RewindExecute", RewindExecuteInteraction.class, RewindExecuteInteraction.CODEC);
@@ -102,8 +110,11 @@ public class HyStuck extends JavaPlugin {
         }
         Store<EntityStore> store = ref.getStore();
 
-        if (store.getComponent(ref, mobTargetComponentType) == null) {
-            store.addComponent(ref, mobTargetComponentType, new MobTargetComponent());
+        if (store.getComponent(ref, nearbyMobComponentType) == null) {
+            store.addComponent(ref, nearbyMobComponentType, new NearbyMobComponent());
+        }
+        if (store.getComponent(ref, nearbyPlayerComponentType) == null) {
+            store.addComponent(ref, nearbyPlayerComponentType, new NearbyPlayerComponent());
         }
 
         if (store.getComponent(ref, playerRecordingComponentType) == null) {
@@ -128,8 +139,13 @@ public class HyStuck extends JavaPlugin {
     }
 
     @Nonnull
-    public ComponentType<EntityStore, MobTargetComponent> getMobTargetComponentType() {
-        return mobTargetComponentType;
+    public ComponentType<EntityStore, NearbyMobComponent> getNearbyMobComponentType() {
+        return nearbyMobComponentType;
+    }
+
+    @Nonnull
+    public ComponentType<EntityStore, NearbyPlayerComponent> getNearbyPlayerComponentType() {
+        return nearbyPlayerComponentType;
     }
 
     @Nonnull

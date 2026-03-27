@@ -16,10 +16,10 @@ import java.util.List;
 
 public class PositionHistoryComponent implements Component<EntityStore> {
     private final Deque<TimestampedPosition> history;
-    private long lastSampleTick;
     private final int sampleIntervalTicks;
     private final int maxHistorySeconds;
     private final int maxSamples;
+    private long lastSampleTick;
 
     public PositionHistoryComponent(int sampleIntervalTicks, int maxHistorySeconds) {
         this.history = new ArrayDeque<>();
@@ -28,6 +28,11 @@ public class PositionHistoryComponent implements Component<EntityStore> {
         this.maxHistorySeconds = maxHistorySeconds;
         int samplesPerSecond = 30 / sampleIntervalTicks;
         this.maxSamples = maxHistorySeconds * samplesPerSecond;
+    }
+
+    @Nonnull
+    public static ComponentType<EntityStore, PositionHistoryComponent> getComponentType() {
+        return HyStuck.get().getPositionHistoryComponentType();
     }
 
     public boolean maybeSample(long currentTick,
@@ -59,11 +64,6 @@ public class PositionHistoryComponent implements Component<EntityStore> {
         return path.isEmpty() ? null : path;
     }
 
-    @Nonnull
-    public static ComponentType<EntityStore, PositionHistoryComponent> getComponentType() {
-        return HyStuck.get().getPositionHistoryComponentType();
-    }
-
     public void clearHistory() {
         this.history.clear();
         this.lastSampleTick = -1L;
@@ -85,6 +85,7 @@ public class PositionHistoryComponent implements Component<EntityStore> {
         if (this.history.size() < 2) return 0.0F;
         return (this.history.getFirst().tickNumber() - this.history.getLast().tickNumber()) / 30.0F;
     }
+
     @Nonnull
     @Override
     public Component<EntityStore> clone() {
@@ -98,6 +99,7 @@ public class PositionHistoryComponent implements Component<EntityStore> {
     public String toString() {
         return "PositionHistoryComponent{size=" + history.size() + ", maxSamples=" + maxSamples + "}";
     }
+
     public record MovementSnapshot(
             boolean onGround,
             boolean inFluid,

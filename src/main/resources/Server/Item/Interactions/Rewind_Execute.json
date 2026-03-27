@@ -1,7 +1,7 @@
 {
   "Type": "RewindExecute",
-  "MaxChargeTime": 1.5,
-  "MaxRewindSeconds": 10.0,
+  "MaxChargeTime": 60.0,
+  "MaxRewindSeconds": 600.0,
   "PlaybackSpeed": 2.0,
   "ClampToAvailable": true,
   "DurabilityCost": 0.0,

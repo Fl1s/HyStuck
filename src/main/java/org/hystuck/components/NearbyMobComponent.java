@@ -12,11 +12,17 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class MobTargetComponent implements Component<EntityStore> {
+public class NearbyMobComponent implements Component<EntityStore> {
 
     private final List<Ref<EntityStore>> nearbyMobs = new ArrayList<>();
 
-    public MobTargetComponent() {}
+    public NearbyMobComponent() {
+    }
+
+    @Nonnull
+    public static ComponentType<EntityStore, NearbyMobComponent> getComponentType() {
+        return HyStuck.get().getNearbyMobComponentType();
+    }
 
     public void clearMobs() {
         nearbyMobs.clear();
@@ -35,14 +41,9 @@ public class MobTargetComponent implements Component<EntityStore> {
         return !nearbyMobs.isEmpty();
     }
 
-    @Nonnull
-    public static ComponentType<EntityStore, MobTargetComponent> getComponentType() {
-        return HyStuck.get().getMobTargetComponentType();
-    }
-
     @Override
     public Component<EntityStore> clone() {
-        MobTargetComponent cloned = new MobTargetComponent();
+        NearbyMobComponent cloned = new NearbyMobComponent();
         cloned.nearbyMobs.addAll(this.nearbyMobs);
         return cloned;
     }

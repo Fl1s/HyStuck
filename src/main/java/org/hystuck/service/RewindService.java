@@ -25,10 +25,10 @@ import org.hystuck.HyStuck;
 import org.hystuck.components.PositionHistoryComponent;
 import org.hystuck.components.RewindStateComponent;
 
-import java.util.List;
-import java.util.logging.Level;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import java.util.List;
+import java.util.logging.Level;
 
 public final class RewindService {
     private RewindService() {
@@ -128,7 +128,7 @@ public final class RewindService {
 
                 if (accessor instanceof Store var10000) {
                 } else {
-                    ((CommandBuffer)accessor).getStore();
+                    ((CommandBuffer) accessor).getStore();
                 }
 
                 effectController.addEffect(ref, effectIndex, rewindEffect, duration, OverlapBehavior.OVERWRITE, accessor);
@@ -144,10 +144,12 @@ public final class RewindService {
     public static String getErrorMessage(@Nonnull RewindResult result) {
         String var10000;
         switch (result) {
-            case RewindResult.Success s -> var10000 = "Rewinding " + String.format("%.1f", s.rewindSeconds()) + " seconds...";
+            case RewindResult.Success s ->
+                    var10000 = "Rewinding " + String.format("%.1f", s.rewindSeconds()) + " seconds...";
             case RewindResult.AlreadyRewinding ignored -> var10000 = "Already rewinding!";
             case RewindResult.NoHistory ignored -> var10000 = "No position history available.";
-            case RewindResult.InsufficientHistory ih -> var10000 = String.format("Not enough history. Have %.1fs, need %.1fs.", ih.availableSeconds(), ih.requestedSeconds());
+            case RewindResult.InsufficientHistory ih ->
+                    var10000 = String.format("Not enough history. Have %.1fs, need %.1fs.", ih.availableSeconds(), ih.requestedSeconds());
             case RewindResult.InvalidDuration ignored -> var10000 = "Rewind time must be positive.";
             case RewindResult.PathCalculationFailed ignored -> var10000 = "Could not calculate rewind path.";
         }

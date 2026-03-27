@@ -9,8 +9,13 @@ import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.math.vector.Vector3f;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatValue;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsModule;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.PlayerRecordingComponent;
@@ -55,7 +60,8 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
 
         long worldTick = store.getExternalData().getWorld().getTick();
         Vector3d position = transform.getPosition();
-        Vector3f rotation = headRotation.getRotation();
+        Vector3f rotation = transform.getRotation();
+        Vector3f headRot = headRotation.getRotation();
 
         MovementStatesComponent movComp = chunk.getComponent(index, MovementStatesComponent.getComponentType());
         boolean onGround = true;
@@ -66,6 +72,25 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
         boolean falling = false;
         boolean jumping = false;
 
+
+        EntityStatMap statMap = chunk.getComponent(index,
+                EntityStatsModule.get().getEntityStatMapComponentType());
+
+        float health = 20.0F, maxHealth = 20.0F;
+        float stamina = 100.0F, maxStamina = 100.0F;
+
+        if (statMap != null) {
+            EntityStatValue healthStat = statMap.get(DefaultEntityStatTypes.getHealth());
+            EntityStatValue staminaStat = statMap.get(DefaultEntityStatTypes.getStamina());
+            if (healthStat != null) {
+                health = healthStat.get();
+                maxHealth = healthStat.getMax();
+            }
+            if (staminaStat != null) {
+                stamina = staminaStat.get();
+                maxStamina = staminaStat.getMax();
+            }
+        }
         if (movComp != null) {
             MovementStates states = movComp.getMovementStates();
             onGround = states.onGround;
@@ -77,16 +102,31 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
             jumping = states.jumping;
         }
 
+        ItemStack heldItem = null;
+/*        PlayerRef playerRef = chunk.getComponent(index, PlayerRef.getComponentType());
+        if (playerRef != null) {
+            Inventory inventory = playerRef; // уточни имя метода по API
+            if (hotbar != null) {
+                heldItem = hotbar; // активный слот
+            }
+        }*/
+
         recording.maybeSample(
                 worldTick,
                 position,
                 rotation,
+                headRot,
                 onGround,
                 inFluid,
                 sprinting,
                 crouching,
                 idle,
                 falling,
+                health,
+                maxHealth,
+                stamina,
+                maxStamina,
+                heldItem,
                 jumping
         );
     }

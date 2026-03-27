@@ -1,8 +1,7 @@
-package org.hystuck.systems;
+package org.hystuck.systems.buffers;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.vector.Vector3d;
-import com.hypixel.hytale.math.vector.Vector3f;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 
 import java.util.ArrayList;
@@ -10,10 +9,11 @@ import java.util.List;
 
 public final class MobBuffer {
 
-    private static long lastResetTick = -1L;
     static final List<MobEntry> mobs = new ArrayList<>(128);
+    private static long lastResetTick = -1L;
 
-    private MobBuffer() {}
+    private MobBuffer() {
+    }
 
     public static void resetIfNeeded(long currentTick) {
         if (currentTick != lastResetTick) {
@@ -23,7 +23,7 @@ public final class MobBuffer {
     }
 
     public static void add(Ref<EntityStore> ref,
-                           Vector3d position, Vector3f rotation) {
+                           Vector3d position) {
         mobs.add(new MobEntry(ref, position));
     }
 
@@ -33,5 +33,6 @@ public final class MobBuffer {
 
     public record MobEntry(
             Ref<EntityStore> ref,
-            Vector3d position) {}
+            Vector3d position) {
+    }
 }

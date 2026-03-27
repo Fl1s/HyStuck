@@ -144,6 +144,7 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
             if (Math.abs(diff) > 0.01F) statMap.addStatValue(staminaIndex, diff);
         }
     }
+
     private void restoreFlyingState(@Nonnull Ref<EntityStore> ref,
                                     @Nonnull Store<EntityStore> store,
                                     @Nonnull RewindStateComponent rewindState) {

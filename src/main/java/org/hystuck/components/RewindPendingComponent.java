@@ -15,14 +15,15 @@ public class RewindPendingComponent implements Component<EntityStore> {
         this.rewindSeconds = rewindSeconds;
     }
 
-    public float getRewindSeconds() {
-        return rewindSeconds;
-    }
-
     @Nonnull
     public static ComponentType<EntityStore, RewindPendingComponent> getComponentType() {
         return HyStuck.get().getRewindPendingComponentType();
     }
+
+    public float getRewindSeconds() {
+        return rewindSeconds;
+    }
+
     @Nonnull
     @Override
     public Component<EntityStore> clone() {

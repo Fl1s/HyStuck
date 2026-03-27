@@ -1,13 +1,18 @@
 {
     "Group": "HyStuck",
     "Name": "Timetables",
-    "Version": "0.0.0",
+    "Version": "v0.4",
     "Description": "Timetables for time travelling",
     "Authors": [
         {
             "Name": "Fl1s",
             "Email": "commercialfl1s@gmail.com",
             "Url": "https://github.com/fl1s"
+        },
+        {
+            "Name": "Karkachy",
+            "Email": "_______@gmail.com",
+            "Url": "https://github.com/karkachy"
         }
     ],
     "Website": "https://your-plugin-website.com",

@@ -12,6 +12,8 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 public class RewindStateComponent implements Component<EntityStore> {
+    private static final float PI = (float) Math.PI;
+    private static final float TWO_PI = ((float) (Math.PI * 2.0F));
     private final List<PositionHistoryComponent.TimestampedPosition> rewindPath;
     private final long startTick;
     private final float totalDurationSeconds;
@@ -20,8 +22,6 @@ public class RewindStateComponent implements Component<EntityStore> {
     private final boolean originalFlying;
     private int currentPathIndex = 0;
     private float elapsedTime = 0.0F;
-    private static final float PI = (float) Math.PI;
-    private static final float TWO_PI = ((float) (Math.PI * 2.0F));
 
     public RewindStateComponent(@Nonnull List<PositionHistoryComponent.TimestampedPosition> rewindPath,
                                 long startTick,
@@ -36,9 +36,37 @@ public class RewindStateComponent implements Component<EntityStore> {
         this.originalCanFly = originalCanFly;
         this.originalFlying = originalFlying;
     }
+
     @Nonnull
     public static ComponentType<EntityStore, RewindStateComponent> getComponentType() {
         return HyStuck.get().getRewindStateComponentType();
+    }
+
+    private static Vector3f lerpRotation(Vector3f a, Vector3f b, float t) {
+        return new Vector3f(lerpAngle(a.getX(), b.getX(), t), lerpAngle(a.getY(), b.getY(), t), lerpAngle(a.getZ(), b.getZ(), t));
+    }
+
+    private static float lerpAngle(float a, float b, float t) {
+        float diff;
+        for (diff = b - a; diff > (float) Math.PI; diff -= ((float) Math.PI * 2F)) {
+        }
+
+        while (diff < -(float) Math.PI) {
+            diff += ((float) Math.PI * 2F);
+        }
+
+        return a + diff * t;
+    }
+
+    private static PositionHistoryComponent.StatsSnapshot lerpStats(
+            PositionHistoryComponent.StatsSnapshot a,
+            PositionHistoryComponent.StatsSnapshot b,
+            float t) {
+        return new PositionHistoryComponent.StatsSnapshot(
+                a.health() + (b.health() - a.health()) * t,
+                a.maxHealth() + (b.maxHealth() - a.maxHealth()) * t,
+                a.stamina() + (b.stamina() - a.stamina()) * t,
+                a.maxStamina() + (b.maxStamina() - a.maxStamina()) * t);
     }
 
     public InterpolatedState tick(float dt) {
@@ -46,9 +74,9 @@ public class RewindStateComponent implements Component<EntityStore> {
         if (!(this.elapsedTime >= this.totalDurationSeconds) && !this.rewindPath.isEmpty()) {
             float progress = this.elapsedTime / this.totalDurationSeconds;
             progress = Math.min(1.0F, Math.max(0.0F, progress));
-            float pathProgress = progress * (float)(this.rewindPath.size() - 1);
-            int index = (int)pathProgress;
-            float localProgress = pathProgress - (float)index;
+            float pathProgress = progress * (float) (this.rewindPath.size() - 1);
+            int index = (int) pathProgress;
+            float localProgress = pathProgress - (float) index;
             index = Math.min(index, this.rewindPath.size() - 2);
             if (index < 0) {
                 index = 0;
@@ -69,33 +97,6 @@ public class RewindStateComponent implements Component<EntityStore> {
         }
     }
 
-    private static Vector3f lerpRotation(Vector3f a, Vector3f b, float t) {
-        return new Vector3f(lerpAngle(a.getX(), b.getX(), t), lerpAngle(a.getY(), b.getY(), t), lerpAngle(a.getZ(), b.getZ(), t));
-    }
-
-    private static float lerpAngle(float a, float b, float t) {
-        float diff;
-        for(diff = b - a; diff > (float)Math.PI; diff -= ((float)Math.PI * 2F)) {
-        }
-
-        while(diff < -(float)Math.PI) {
-            diff += ((float)Math.PI * 2F);
-        }
-
-        return a + diff * t;
-    }
-
-    private static PositionHistoryComponent.StatsSnapshot lerpStats (
-            PositionHistoryComponent.StatsSnapshot a,
-            PositionHistoryComponent.StatsSnapshot b,
-            float t) {
-        return new PositionHistoryComponent.StatsSnapshot(
-                a.health() + (b.health() - a.health()) * t,
-                a.maxHealth() + (b.maxHealth() - a.maxHealth()) * t,
-                a.stamina() + (b.stamina() - a.stamina()) * t,
-                a.maxStamina() + (b.maxStamina() - a.maxStamina()) * t);
-    }
-
     @Nonnull
     public PositionHistoryComponent.TimestampedPosition getDestination() {
         return this.rewindPath.getLast();
@@ -112,6 +113,7 @@ public class RewindStateComponent implements Component<EntityStore> {
     public long getStartTick() {
         return this.startTick;
     }
+
     public boolean getOriginalCanFly() {
         return this.originalCanFly;
     }
@@ -144,7 +146,7 @@ public class RewindStateComponent implements Component<EntityStore> {
         return "RewindingStateComponent{progress=" + var10000 + ", pathSize=" + this.rewindPath.size() + ", elapsed=" + this.elapsedTime + "/" + this.totalDurationSeconds + "}";
     }
 
-    public record InterpolatedState (
+    public record InterpolatedState(
             Vector3d position,
             Vector3f rotation,
             PositionHistoryComponent.MovementSnapshot movement,

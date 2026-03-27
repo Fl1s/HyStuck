@@ -7,10 +7,7 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
-import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.spawning.local.LocalSpawnBeacon;
-
 import org.hystuck.HyStuck;
 import org.hystuck.components.PositionHistoryComponent;
 
@@ -39,9 +36,9 @@ public class PositionInitSystem extends EntityTickingSystem<EntityStore> {
                      @Nonnull ArchetypeChunk<EntityStore> chunk,
                      @Nonnull Store<EntityStore> store,
                      @Nonnull CommandBuffer<EntityStore> cb) {
-        if (chunk.getComponent(index, PlayerRef.getComponentType()) != null) {
+/*        if (chunk.getComponent(index, PlayerRef.getComponentType()) != null) {
             return;
-        }
+        }*/
 
         Ref<EntityStore> ref = chunk.getReferenceTo(index);
         cb.addComponent(

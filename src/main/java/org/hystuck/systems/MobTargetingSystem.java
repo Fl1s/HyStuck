@@ -10,13 +10,14 @@ import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import org.hystuck.components.MobTargetComponent;
+import org.hystuck.components.NearbyMobComponent;
+import org.hystuck.systems.buffers.MobBuffer;
 
 import javax.annotation.Nonnull;
 
 public class MobTargetingSystem extends EntityTickingSystem<EntityStore> {
 
-    public static final float CHUNK_RADIUS    = 16.0F;
+    public static final float CHUNK_RADIUS = 16.0F;
     private static final float CHUNK_RADIUS_SQ = CHUNK_RADIUS * CHUNK_RADIUS;
 
     private Query<EntityStore> query;
@@ -28,7 +29,7 @@ public class MobTargetingSystem extends EntityTickingSystem<EntityStore> {
             query = Query.and(
                     TransformComponent.getComponentType(),
                     PlayerRef.getComponentType(),
-                    MobTargetComponent.getComponentType()
+                    NearbyMobComponent.getComponentType()
             );
         }
         return query;
@@ -46,17 +47,17 @@ public class MobTargetingSystem extends EntityTickingSystem<EntityStore> {
                      @Nonnull CommandBuffer<EntityStore> cb) {
 
         TransformComponent transform = chunk.getComponent(index, TransformComponent.getComponentType());
-        MobTargetComponent  target   = chunk.getComponent(index, MobTargetComponent.getComponentType());
+        NearbyMobComponent target = chunk.getComponent(index, NearbyMobComponent.getComponentType());
         if (transform == null || target == null) return;
 
         Vector3d playerPos = transform.getPosition();
         target.clearMobs();
 
         for (MobBuffer.MobEntry mob : MobBuffer.getMobs()) {
-            float dx = (float)(mob.position().getX() - playerPos.getX());
-            float dy = (float)(mob.position().getY() - playerPos.getY());
-            float dz = (float)(mob.position().getZ() - playerPos.getZ());
-            if (dx*dx + dy*dy + dz*dz <= CHUNK_RADIUS_SQ) {
+            float dx = (float) (mob.position().getX() - playerPos.getX());
+            float dy = (float) (mob.position().getY() - playerPos.getY());
+            float dz = (float) (mob.position().getZ() - playerPos.getZ());
+            if (dx * dx + dy * dy + dz * dz <= CHUNK_RADIUS_SQ) {
                 target.addMob(mob.ref());
             }
         }
