@@ -14,13 +14,11 @@ public class ParadoxCloneComponent implements Component<EntityStore> {
 
     private final List<PlayerRecordingComponent.Frame> frames;
     private final long endTick;
-
+    private final float secondsPerSample;
+    private final float duration;
     private float playbackTime = 0.0F;
     private float lastPlaybackTime = 0.0F;
     private int lastIndex = -1;
-
-    private final float secondsPerSample;
-    private final float duration;
 
     public ParadoxCloneComponent(@Nonnull List<PlayerRecordingComponent.Frame> frames,
                                  long endTick,
@@ -53,7 +51,7 @@ public class ParadoxCloneComponent implements Component<EntityStore> {
             return null;
         }
 
-        int index = (int)(playbackTime / secondsPerSample);
+        int index = (int) (playbackTime / secondsPerSample);
 
         if (index != lastIndex) {
             lastIndex = index;
@@ -72,7 +70,7 @@ public class ParadoxCloneComponent implements Component<EntityStore> {
     private int tickToIndex(long tick) {
         float ticksPerSecond = 30.0F;
         float time = tick / ticksPerSecond;
-        return (int)(time / secondsPerSample);
+        return (int) (time / secondsPerSample);
     }
 
     public boolean isFinished() {
@@ -96,7 +94,7 @@ public class ParadoxCloneComponent implements Component<EntityStore> {
         ParadoxCloneComponent copy = new ParadoxCloneComponent(
                 new ArrayList<>(this.frames),
                 this.endTick,
-                (int)(secondsPerSample * 30.0F)
+                (int) (secondsPerSample * 30.0F)
         );
         copy.playbackTime = this.playbackTime;
         copy.lastPlaybackTime = this.lastPlaybackTime;

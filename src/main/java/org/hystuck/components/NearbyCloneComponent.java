@@ -32,9 +32,11 @@ public class NearbyCloneComponent implements Component<EntityStore> {
     public List<Ref<EntityStore>> getClones() {
         return Collections.unmodifiableList(nearbyClones);
     }
+
     public boolean hasClones() {
         return !nearbyClones.isEmpty();
     }
+
     @Nonnull
     public List<Ref<EntityStore>> getNearbyClones() {
         return Collections.unmodifiableList(nearbyClones);

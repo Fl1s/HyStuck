@@ -20,9 +20,9 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
     private final Deque<Frame> frames;
     private final int sampleIntervalTicks;
     private final int maxFrames;
+    private final long joinTick;
     private long lastSampleTick = -1L;
     private long lastExtractionEndTick = Long.MIN_VALUE;
-    private final long joinTick;
 
     public PlayerRecordingComponent(int sampleIntervalTicks, int maxHistorySeconds, long joinTick) {
         this.sampleIntervalTicks = sampleIntervalTicks;
@@ -86,7 +86,7 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
         long cutoffTick = currentTick - (long) (seconds * 30.0F);
         List<Frame> result = new ArrayList<>();
         for (Frame f : frames) {
-            if (f.tickNumber() >= cutoffTick){
+            if (f.tickNumber() >= cutoffTick) {
                 result.add(f);
             }
         }
@@ -100,6 +100,7 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
         if (frames.size() < 2) return 0.0F;
         return (frames.getLast().tickNumber() - frames.getFirst().tickNumber()) / 30.0F;
     }
+
     public float getMaxAllowedRewindSeconds(long currentTick) {
         float sessionSeconds = (currentTick - joinTick) / 30.0F;
         return Math.min(sessionSeconds, getAvailableSeconds());

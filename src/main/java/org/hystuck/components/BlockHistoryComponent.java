@@ -2,7 +2,7 @@ package org.hystuck.components;
 
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
-import com.hypixel.hytale.math.vector.Vector3i;
+import com.hypixel.hytale.server.core.asset.type.modelvfx.config.ModelVFX;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
 
@@ -20,6 +20,11 @@ public class BlockHistoryComponent implements Component<EntityStore> {
         this.maxEntries = maxEntries;
     }
 
+    @Nonnull
+    public static ComponentType<EntityStore, BlockHistoryComponent> getComponentType() {
+        return HyStuck.get().getBlockHistoryComponentType();
+    }
+
     public void record(int x, int y, int z,
                        @Nonnull String before,
                        @Nonnull String after,
@@ -30,7 +35,7 @@ public class BlockHistoryComponent implements Component<EntityStore> {
 
     @Nonnull
     public List<BlockChange> getChangesInRange(float seconds, long currentTick) {
-        long cutoff = currentTick - (long)(seconds * 30.0F);
+        long cutoff = currentTick - (long) (seconds * 30.0F);
         List<BlockChange> result = new ArrayList<>();
         for (BlockChange c : history) {
             if (c.tickNumber() >= cutoff) result.add(c);
@@ -40,10 +45,6 @@ public class BlockHistoryComponent implements Component<EntityStore> {
 
     public void clearHistory() {
         history.clear();
-    }
-    @Nonnull
-    public static ComponentType<EntityStore, BlockHistoryComponent> getComponentType() {
-        return HyStuck.get().getBlockHistoryComponentType();
     }
 
     @Override
@@ -58,5 +59,6 @@ public class BlockHistoryComponent implements Component<EntityStore> {
             String blockTypeBefore,
             String blockTypeAfter,
             long tickNumber
-    ) {}
+    ) {
+    }
 }

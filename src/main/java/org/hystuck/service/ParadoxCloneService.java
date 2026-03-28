@@ -18,7 +18,6 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
 import org.hystuck.components.ParadoxCloneComponent;
 import org.hystuck.components.PlayerRecordingComponent;
-import org.hystuck.components.PositionHistoryComponent;
 
 import javax.annotation.Nonnull;
 import java.util.List;
@@ -69,8 +68,6 @@ public final class ParadoxCloneService {
 
         long endTick = currentTick + (long) (seconds * 30.0F);
 
-        long fromTick = frames.getLast().tickNumber();
-        long toTick = frames.getFirst().tickNumber();
         int sampleInterval = HyStuck.get().getPositionSampleIntervalTicks();
 
         ParadoxCloneComponent cloneComponent =

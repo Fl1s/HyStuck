@@ -3,10 +3,11 @@ package org.hystuck.systems;
 import com.hypixel.hytale.component.*;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
-import com.hypixel.hytale.math.vector.Vector3d;
+import com.hypixel.hytale.protocol.Model;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.asset.type.entityeffect.config.EntityEffect;
 import com.hypixel.hytale.server.core.asset.type.entityeffect.config.OverlapBehavior;
+import com.hypixel.hytale.server.core.asset.type.modelvfx.config.ModelVFX;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
@@ -26,7 +27,6 @@ import org.hystuck.components.PlayerRecordingComponent;
 import org.hystuck.components.RewindStateComponent;
 
 import javax.annotation.Nonnull;
-import java.util.List;
 import java.util.logging.Level;
 
 public class CloneSystem extends EntityTickingSystem<EntityStore> {
@@ -108,6 +108,7 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
             }
         }
     }
+
     private void despawnClone(@Nonnull Ref<EntityStore> ref,
                               @Nonnull Store<EntityStore> store,
                               @Nonnull CommandBuffer<EntityStore> cb) {
@@ -119,22 +120,6 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
                         transform.getPosition(), store);
             }
         }
-
-        EffectControllerComponent ec = store.getComponent(ref,
-                EffectControllerComponent.getComponentType());
-        if (ec != null) {
-            int effectIndex = EntityEffect.getAssetMap().getIndex("CloneDissipate");
-            HyStuck.get().getLogger().at(Level.INFO).log(
-                    "[Clone] EffectController=%s, effectIndex=%d",
-                    ec != null ? "found" : "NULL",
-                    effectIndex);
-            EntityEffect effect = EntityEffect.getAssetMap().getAsset(effectIndex);
-            if (effect != null && effectIndex >= 0) {
-                ec.addEffect(ref, effectIndex, effect, 0.6F,
-                        OverlapBehavior.OVERWRITE, store);
-            }
-        }
-
         cb.removeEntity(ref, RemoveReason.REMOVE);
     }
 }

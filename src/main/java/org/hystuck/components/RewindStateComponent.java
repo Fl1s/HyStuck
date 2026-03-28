@@ -12,8 +12,6 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 public class RewindStateComponent implements Component<EntityStore> {
-    private static final float PI = (float) Math.PI;
-    private static final float TWO_PI = ((float) (Math.PI * 2.0F));
     private final List<PositionHistoryComponent.TimestampedPosition> rewindPath;
     private final long startTick;
     private final float totalDurationSeconds;
@@ -110,15 +108,9 @@ public class RewindStateComponent implements Component<EntityStore> {
         return Math.min(1.0F, this.elapsedTime / this.totalDurationSeconds);
     }
 
-    public long getStartTick() {
-        return this.startTick;
-    }
 
     public boolean getOriginalCanFly() {
         return this.originalCanFly;
-    }
-    public float getSpeedMultiplier() {
-        return this.speedMultiplier;
     }
 
     public boolean getOriginalFlying() {

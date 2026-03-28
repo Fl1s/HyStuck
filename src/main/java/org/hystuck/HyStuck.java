@@ -110,9 +110,6 @@ public class HyStuck extends JavaPlugin {
 
         getCodecRegistry(Interaction.CODEC).register(
                 "RewindExecute", RewindExecuteInteraction.class, RewindExecuteInteraction.CODEC);
-//        getCodecRegistry(Interaction.CODEC).register(
-//                "ParadoxExecute", ParadoxExecuteInteraction.class, ParadoxExecuteInteraction.CODEC);
-
         getLogger().at(Level.INFO).log("HyStuck setup complete");
     }
 
@@ -154,6 +151,7 @@ public class HyStuck extends JavaPlugin {
 //        long tick = /* нужен тик — проблема */;
 //        globalBlockHistory.record(pos.getX(), pos.getY(), pos.getZ(), "Air", key, tick);
     }
+
     private void onBlockBreak(@Nonnull BreakBlockEvent event) {
         if (event.getItemInHand() == null) return;
         String key = event.getItemInHand().getItem().getId();
@@ -172,6 +170,7 @@ public class HyStuck extends JavaPlugin {
     public ComponentType<EntityStore, RewindPendingComponent> getRewindPendingComponentType() {
         return rewindPendingComponentType;
     }
+
     @Nonnull
     public ComponentType<EntityStore, BlockHistoryComponent> getBlockHistoryComponentType() {
         return blockHistoryComponentType;
@@ -191,6 +190,7 @@ public class HyStuck extends JavaPlugin {
     public ComponentType<EntityStore, NearbyPlayerComponent> getNearbyPlayerComponentType() {
         return nearbyPlayerComponentType;
     }
+
     @Nonnull
     public ComponentType<EntityStore, NearbyCloneComponent> getNearbyCloneComponentType() {
         return nearbyCloneComponentType;

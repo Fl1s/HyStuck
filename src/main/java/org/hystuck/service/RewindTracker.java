@@ -4,7 +4,8 @@ public final class RewindTracker {
 
     private static int activeRewinds = 0;
 
-    private RewindTracker() {}
+    private RewindTracker() {
+    }
 
     public static void increment() {
         activeRewinds++;

@@ -11,9 +11,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.NearbyCloneComponent;
-import org.hystuck.components.NearbyPlayerComponent;
 import org.hystuck.systems.buffers.CloneBuffer;
-import org.hystuck.systems.buffers.PlayerBuffer;
 
 import javax.annotation.Nonnull;
 
