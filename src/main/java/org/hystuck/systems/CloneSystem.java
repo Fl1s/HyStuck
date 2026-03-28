@@ -3,13 +3,8 @@ package org.hystuck.systems;
 import com.hypixel.hytale.component.*;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
-import com.hypixel.hytale.protocol.Model;
 import com.hypixel.hytale.protocol.SoundCategory;
-import com.hypixel.hytale.server.core.asset.type.entityeffect.config.EntityEffect;
-import com.hypixel.hytale.server.core.asset.type.entityeffect.config.OverlapBehavior;
-import com.hypixel.hytale.server.core.asset.type.modelvfx.config.ModelVFX;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
-import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -22,7 +17,7 @@ import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
-import org.hystuck.components.ParadoxCloneComponent;
+import org.hystuck.components.CloneComponent;
 import org.hystuck.components.PlayerRecordingComponent;
 import org.hystuck.components.RewindStateComponent;
 
@@ -38,7 +33,7 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
     public Query<EntityStore> getQuery() {
         if (query == null) {
             query = Query.and(
-                    ParadoxCloneComponent.getComponentType(),
+                    CloneComponent.getComponentType(),
                     TransformComponent.getComponentType(),
                     HeadRotation.getComponentType()
             );
@@ -56,7 +51,7 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
                      @Nonnull ArchetypeChunk<EntityStore> chunk,
                      @Nonnull Store<EntityStore> store,
                      @Nonnull CommandBuffer<EntityStore> cb) {
-        ParadoxCloneComponent clone = chunk.getComponent(index, ParadoxCloneComponent.getComponentType());
+        CloneComponent clone = chunk.getComponent(index, CloneComponent.getComponentType());
         if (chunk.getComponent(index, RewindStateComponent.getComponentType()) != null) return;
         if (clone == null) return;
 

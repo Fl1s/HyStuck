@@ -10,8 +10,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ParadoxCloneComponent implements Component<EntityStore> {
-
+public class CloneComponent implements Component<EntityStore> {
     private final List<PlayerRecordingComponent.Frame> frames;
     private final long endTick;
     private final float secondsPerSample;
@@ -20,9 +19,9 @@ public class ParadoxCloneComponent implements Component<EntityStore> {
     private float lastPlaybackTime = 0.0F;
     private int lastIndex = -1;
 
-    public ParadoxCloneComponent(@Nonnull List<PlayerRecordingComponent.Frame> frames,
-                                 long endTick,
-                                 int sampleIntervalTicks) {
+    public CloneComponent(@Nonnull List<PlayerRecordingComponent.Frame> frames,
+                          long endTick,
+                          int sampleIntervalTicks) {
 
         this.frames = frames;
         this.endTick = endTick;
@@ -35,7 +34,7 @@ public class ParadoxCloneComponent implements Component<EntityStore> {
     }
 
     @Nonnull
-    public static ComponentType<EntityStore, ParadoxCloneComponent> getComponentType() {
+    public static ComponentType<EntityStore, CloneComponent> getComponentType() {
         return HyStuck.get().getParadoxCloneComponentType();
     }
 
@@ -88,10 +87,13 @@ public class ParadoxCloneComponent implements Component<EntityStore> {
     public float getPlaybackTime() {
         return playbackTime;
     }
+    public List<PlayerRecordingComponent.Frame> getFrames() {
+        return frames;
+    }
 
     @Override
     public Component<EntityStore> clone() {
-        ParadoxCloneComponent copy = new ParadoxCloneComponent(
+        CloneComponent copy = new CloneComponent(
                 new ArrayList<>(this.frames),
                 this.endTick,
                 (int) (secondsPerSample * 30.0F)

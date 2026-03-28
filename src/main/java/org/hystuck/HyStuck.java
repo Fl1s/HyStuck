@@ -3,10 +3,7 @@ package org.hystuck;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.math.vector.Vector3i;
 import com.hypixel.hytale.server.core.entity.entities.Player;
-import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
-import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
@@ -34,7 +31,7 @@ public class HyStuck extends JavaPlugin {
     private ComponentType<EntityStore, NearbyCloneComponent> nearbyCloneComponentType;
 
     private ComponentType<EntityStore, PlayerRecordingComponent> playerRecordingComponentType;
-    private ComponentType<EntityStore, ParadoxCloneComponent> paradoxCloneComponentType;
+    private ComponentType<EntityStore, CloneComponent> paradoxCloneComponentType;
     private ComponentType<EntityStore, RewindPendingComponent> rewindPendingComponentType;
     private ComponentType<EntityStore, BlockHistoryComponent> blockHistoryComponentType;
 
@@ -80,7 +77,7 @@ public class HyStuck extends JavaPlugin {
                 () -> new PlayerRecordingComponent(positionSampleIntervalTicks, maxHistorySeconds, joinTick));
 
         paradoxCloneComponentType = EntityStore.REGISTRY.registerComponent(
-                ParadoxCloneComponent.class,
+                CloneComponent.class,
                 () -> {
                     throw new UnsupportedOperationException("Must be created with parameters");
                 });
@@ -104,9 +101,6 @@ public class HyStuck extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new CloneSystem());
 
         getEventRegistry().registerGlobal(PlayerReadyEvent.class, this::onPlayerReady);
-        getEventRegistry().registerGlobal(PlaceBlockEvent.class, this::onBlockPlace);
-        getEventRegistry().registerGlobal(BreakBlockEvent.class, this::onBlockBreak);
-
 
         getCodecRegistry(Interaction.CODEC).register(
                 "RewindExecute", RewindExecuteInteraction.class, RewindExecuteInteraction.CODEC);
@@ -142,22 +136,6 @@ public class HyStuck extends JavaPlugin {
         if (store.getComponent(ref, blockHistoryComponentType) == null)
             store.addComponent(ref, blockHistoryComponentType,
                     new BlockHistoryComponent(maxHistorySeconds * 30));
-    }
-
-    private void onBlockPlace(@Nonnull PlaceBlockEvent event) {
-        if (event.getItemInHand() == null) return;
-        String key = event.getItemInHand().getItem().getId();
-        Vector3i pos = event.getTargetBlock();
-//        long tick = /* нужен тик — проблема */;
-//        globalBlockHistory.record(pos.getX(), pos.getY(), pos.getZ(), "Air", key, tick);
-    }
-
-    private void onBlockBreak(@Nonnull BreakBlockEvent event) {
-        if (event.getItemInHand() == null) return;
-        String key = event.getItemInHand().getItem().getId();
-        Vector3i pos = event.getTargetBlock();
-//        long tick = /* нужен тик — проблема */;
-//        globalBlockHistory.record(pos.getX(), pos.getY(), pos.getZ(), "Air", key, tick);
     }
 
 
@@ -202,7 +180,7 @@ public class HyStuck extends JavaPlugin {
     }
 
     @Nonnull
-    public ComponentType<EntityStore, ParadoxCloneComponent> getParadoxCloneComponentType() {
+    public ComponentType<EntityStore, CloneComponent> getParadoxCloneComponentType() {
         return paradoxCloneComponentType;
     }
 

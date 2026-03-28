@@ -16,16 +16,16 @@ import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
-import org.hystuck.components.ParadoxCloneComponent;
+import org.hystuck.components.CloneComponent;
 import org.hystuck.components.PlayerRecordingComponent;
 
 import javax.annotation.Nonnull;
 import java.util.List;
 import java.util.logging.Level;
 
-public final class ParadoxCloneService {
+public final class CloneService {
 
-    private ParadoxCloneService() {
+    private CloneService() {
     }
 
     @Nonnull
@@ -70,8 +70,8 @@ public final class ParadoxCloneService {
 
         int sampleInterval = HyStuck.get().getPositionSampleIntervalTicks();
 
-        ParadoxCloneComponent cloneComponent =
-                new ParadoxCloneComponent(frames, endTick, sampleInterval);
+        CloneComponent cloneComponent =
+                new CloneComponent(frames, endTick, sampleInterval);
 
         ModelComponent playerModel = cb.getComponent(playerRef, ModelComponent.getComponentType());
 
@@ -93,7 +93,7 @@ public final class ParadoxCloneService {
                                                      @Nonnull Vector3f rotation,
                                                      @Nonnull Vector3f headRotation,
                                                      ModelComponent playerModel,
-                                                     ParadoxCloneComponent cloneComponent,
+                                                     CloneComponent cloneComponent,
                                                      @Nonnull Ref<EntityStore> playerRef) {
 
         Holder<EntityStore> holder = EntityStore.REGISTRY.newHolder();
@@ -128,7 +128,7 @@ public final class ParadoxCloneService {
                 new EffectControllerComponent());
         holder.addComponent(MovementStatesComponent.getComponentType(),
                 new MovementStatesComponent());
-        holder.addComponent(ParadoxCloneComponent.getComponentType(),
+        holder.addComponent(CloneComponent.getComponentType(),
                 cloneComponent);
         holder.addComponent(NetworkId.getComponentType(),
                 new NetworkId(cb.getExternalData().takeNextNetworkId()));

@@ -10,7 +10,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.RewindPendingComponent;
 import org.hystuck.components.RewindStateComponent;
-import org.hystuck.service.ParadoxCloneService;
+import org.hystuck.service.CloneService;
 import org.hystuck.service.RewindTracker;
 
 import javax.annotation.Nonnull;
@@ -50,7 +50,7 @@ public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
         Ref<EntityStore> ref = chunk.getReferenceTo(index);
         World world = store.getExternalData().getWorld();
 
-        ParadoxCloneService.spawnClone(ref, cb, world, pending.getRewindSeconds());
+        CloneService.spawnClone(ref, cb, world, pending.getRewindSeconds());
         cb.removeComponent(ref, RewindPendingComponent.getComponentType());
     }
 }

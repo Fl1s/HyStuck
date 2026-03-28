@@ -8,7 +8,7 @@ import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import org.hystuck.components.ParadoxCloneComponent;
+import org.hystuck.components.CloneComponent;
 import org.hystuck.components.PositionHistoryComponent;
 import org.hystuck.systems.buffers.MobBuffer;
 
@@ -42,7 +42,7 @@ public class MobCollectorSystem extends EntityTickingSystem<EntityStore> {
                      @Nonnull CommandBuffer<EntityStore> cb) {
 
         if (chunk.getComponent(index, PlayerRef.getComponentType()) != null) return;
-        if (chunk.getComponent(index, ParadoxCloneComponent.getComponentType()) != null) return;
+        if (chunk.getComponent(index, CloneComponent.getComponentType()) != null) return;
 
         TransformComponent transform = chunk.getComponent(index, TransformComponent.getComponentType());
         if (transform == null) return;
