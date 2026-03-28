@@ -28,6 +28,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
+import org.hystuck.components.ParadoxCloneComponent;
 import org.hystuck.components.PositionHistoryComponent;
 import org.hystuck.components.RewindStateComponent;
 import org.hystuck.service.RewindTracker;
@@ -81,6 +82,13 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
             RewindTracker.decrement();
             restoreFlyingState(entityRef, store, rewindState);
             removeRewindEffect(entityRef, store);
+
+            ParadoxCloneComponent cloneComp = cb.getComponent(entityRef,
+                    ParadoxCloneComponent.getComponentType());
+            if (cloneComp != null) {
+                float seconds = rewindState.getTotalDurationSeconds();
+                cloneComp.rewind(seconds);
+            }
 
             PositionHistoryComponent history = cb.getComponent(entityRef, PositionHistoryComponent.getComponentType());
             if (history != null) history.clearHistory();

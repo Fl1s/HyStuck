@@ -22,6 +22,7 @@ import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
+import org.hystuck.components.BlockHistoryComponent;
 import org.hystuck.components.PositionHistoryComponent;
 import org.hystuck.components.RewindStateComponent;
 
@@ -139,6 +140,26 @@ public final class RewindService {
 
             }
         }
+    }
+
+    public static void rewindBlocks(@Nonnull Ref<EntityStore> playerRef,
+                                    @Nonnull ComponentAccessor<EntityStore> accessor,
+                                    @Nonnull World world,
+                                    float seconds) {
+        BlockHistoryComponent blockHistory = accessor.getComponent(
+                playerRef, BlockHistoryComponent.getComponentType());
+        if (blockHistory == null) return;
+
+        long currentTick = world.getTick();
+        List<BlockHistoryComponent.BlockChange> changes =
+                blockHistory.getChangesInRange(seconds, currentTick);
+
+        for (int i = changes.size() - 1; i >= 0; i--) {
+            BlockHistoryComponent.BlockChange change = changes.get(i);
+            world.setBlock(change.x(), change.y(), change.z(), change.blockTypeBefore());
+        }
+
+        blockHistory.clearHistory();
     }
 
     @Nonnull

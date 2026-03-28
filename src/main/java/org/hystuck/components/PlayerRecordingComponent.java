@@ -18,16 +18,17 @@ import java.util.List;
 public class PlayerRecordingComponent implements Component<EntityStore> {
 
     private final Deque<Frame> frames;
-    private final Deque<TimestampedAction> actionHistory = new ArrayDeque<>();
     private final int sampleIntervalTicks;
     private final int maxFrames;
     private long lastSampleTick = -1L;
     private long lastExtractionEndTick = Long.MIN_VALUE;
+    private final long joinTick;
 
-    public PlayerRecordingComponent(int sampleIntervalTicks, int maxHistorySeconds) {
+    public PlayerRecordingComponent(int sampleIntervalTicks, int maxHistorySeconds, long joinTick) {
         this.sampleIntervalTicks = sampleIntervalTicks;
         this.maxFrames = maxHistorySeconds * (30 / sampleIntervalTicks);
         this.frames = new ArrayDeque<>(this.maxFrames);
+        this.joinTick = joinTick;
     }
 
     @Nonnull
@@ -85,7 +86,7 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
         long cutoffTick = currentTick - (long) (seconds * 30.0F);
         List<Frame> result = new ArrayList<>();
         for (Frame f : frames) {
-            if (f.tickNumber() >= cutoffTick && f.tickNumber() > lastExtractionEndTick) {
+            if (f.tickNumber() >= cutoffTick){
                 result.add(f);
             }
         }
@@ -99,6 +100,10 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
         if (frames.size() < 2) return 0.0F;
         return (frames.getLast().tickNumber() - frames.getFirst().tickNumber()) / 30.0F;
     }
+    public float getMaxAllowedRewindSeconds(long currentTick) {
+        float sessionSeconds = (currentTick - joinTick) / 30.0F;
+        return Math.min(sessionSeconds, getAvailableSeconds());
+    }
 
     public boolean hasEnoughHistory(float seconds) {
         return getAvailableSeconds() >= seconds;
@@ -106,48 +111,11 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
 
     @Override
     public Component<EntityStore> clone() {
-        PlayerRecordingComponent c = new PlayerRecordingComponent(sampleIntervalTicks, 0);
+        PlayerRecordingComponent c = new PlayerRecordingComponent(sampleIntervalTicks, 0, joinTick);
         c.frames.addAll(this.frames);
         c.lastSampleTick = this.lastSampleTick;
         c.lastExtractionEndTick = this.lastExtractionEndTick;
         return c;
-    }
-
-    public void recordAction(long currentTick, @Nonnull ActionEvent event) {
-        long cutoff = currentTick - ((long) maxFrames * sampleIntervalTicks);
-        while (!actionHistory.isEmpty() && actionHistory.peekFirst().tickNumber() < cutoff) {
-            actionHistory.removeFirst();
-        }
-        actionHistory.addLast(new TimestampedAction(currentTick, event));
-    }
-
-    @Nonnull
-    public List<TimestampedAction> extractActions(long fromTick, long toTick) {
-        List<TimestampedAction> result = new ArrayList<>();
-        for (TimestampedAction a : actionHistory) {
-            if (a.tickNumber() >= fromTick && a.tickNumber() <= toTick) {
-                result.add(a);
-            }
-        }
-        return result;
-    }
-
-    public sealed interface ActionEvent {
-
-        record MeleeAttack(
-                @Nonnull Vector3f direction,
-                @Nullable String targetEntityId
-        ) implements ActionEvent {
-        }
-
-        record ItemUse(
-                @Nonnull String interactionId,
-                float chargeSeconds
-        ) implements ActionEvent {
-        }
-
-        record Block() implements ActionEvent {
-        }
     }
 
     public record Frame(
@@ -168,11 +136,5 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
             @Nullable ItemStack heldItem,
             long tickNumber
     ) {
-    }
-
-    public record TimestampedAction(
-            long tickNumber,
-            @Nonnull ActionEvent event) {
-
     }
 }

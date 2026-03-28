@@ -1,0 +1,17 @@
+{
+  "SwitchTo": "Disappear",
+  "EffectDirection": "TopDown",
+  "AnimationDuration": 0.6,
+  "AnimationRange": {
+    "Y": 1.0
+  },
+  "HighlightColor": "#2becff",
+  "HighlightThickness": 1.5,
+  "UseBloomOnHighlight": true,
+  "NoiseScale": {
+    "X": 29.0,
+    "Y": 25.0
+  },
+  "UseProgessiveHighlight": true,
+  "CurveType": "QuartIn"
+}

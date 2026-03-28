@@ -17,8 +17,8 @@ import javax.annotation.Nonnull;
 
 public class PlayerTargetingSystem extends EntityTickingSystem<EntityStore> {
 
-    private static final float RADIUS = 16.0F;
-    private static final float RADIUS_SQ = RADIUS * RADIUS;
+    public static final float CHUNK_RADIUS = 16.0F;
+    private static final float CHUNK_RADIUS_SQ = CHUNK_RADIUS * CHUNK_RADIUS;
 
     private Query<EntityStore> query;
 
@@ -59,7 +59,7 @@ public class PlayerTargetingSystem extends EntityTickingSystem<EntityStore> {
             float dx = (float) (entry.position().getX() - myPos.getX());
             float dy = (float) (entry.position().getY() - myPos.getY());
             float dz = (float) (entry.position().getZ() - myPos.getZ());
-            if (dx * dx + dy * dy + dz * dz <= RADIUS_SQ) {
+            if (dx * dx + dy * dy + dz * dz <= CHUNK_RADIUS_SQ) {
                 target.add(entry.ref());
             }
         }

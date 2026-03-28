@@ -2,5 +2,10 @@
   "Interactions": [
     "Rewind_Active"
   ],
+  "Cooldown": {
+    "Id": "timetables_rewind",
+    "Cooldown": 2.0,
+    "SkipCooldownReset": true
+  },
   "RequireNewClick": true
 }

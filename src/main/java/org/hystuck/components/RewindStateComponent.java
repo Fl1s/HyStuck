@@ -117,6 +117,9 @@ public class RewindStateComponent implements Component<EntityStore> {
     public boolean getOriginalCanFly() {
         return this.originalCanFly;
     }
+    public float getSpeedMultiplier() {
+        return this.speedMultiplier;
+    }
 
     public boolean getOriginalFlying() {
         return this.originalFlying;

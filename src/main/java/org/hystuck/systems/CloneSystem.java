@@ -5,7 +5,10 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.entityeffect.config.EntityEffect;
+import com.hypixel.hytale.server.core.asset.type.entityeffect.config.OverlapBehavior;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -16,17 +19,17 @@ import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsModule;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
-import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
 import org.hystuck.components.ParadoxCloneComponent;
 import org.hystuck.components.PlayerRecordingComponent;
+import org.hystuck.components.RewindStateComponent;
 
 import javax.annotation.Nonnull;
 import java.util.List;
 import java.util.logging.Level;
 
-public class ParadoxCloneSystem extends EntityTickingSystem<EntityStore> {
+public class CloneSystem extends EntityTickingSystem<EntityStore> {
 
     private Query<EntityStore> query;
 
@@ -53,23 +56,20 @@ public class ParadoxCloneSystem extends EntityTickingSystem<EntityStore> {
                      @Nonnull ArchetypeChunk<EntityStore> chunk,
                      @Nonnull Store<EntityStore> store,
                      @Nonnull CommandBuffer<EntityStore> cb) {
-
         ParadoxCloneComponent clone = chunk.getComponent(index, ParadoxCloneComponent.getComponentType());
+        if (chunk.getComponent(index, RewindStateComponent.getComponentType()) != null) return;
         if (clone == null) return;
 
         Ref<EntityStore> ref = chunk.getReferenceTo(index);
-        World world = store.getExternalData().getWorld();
 
         if (clone.isFinished()) {
             HyStuck.get().getLogger().at(Level.INFO).log(
                     "[ParadoxClone] Complete // Despawning clone");
-            // TODO: эффект исчезновения (частицы, звук)
-            cb.removeEntity(ref, RemoveReason.REMOVE);
+            despawnClone(ref, store, cb);
             return;
         }
 
-        int sampleInterval = HyStuck.get().getPositionSampleIntervalTicks();
-        PlayerRecordingComponent.Frame frame = clone.advance(dt, sampleInterval);
+        PlayerRecordingComponent.Frame frame = clone.advance(dt);
         if (frame == null) return;
 
         Teleport teleport = Teleport.createExact(frame.position(), frame.rotation(), frame.headRotation())
@@ -107,34 +107,34 @@ public class ParadoxCloneSystem extends EntityTickingSystem<EntityStore> {
                 if (Math.abs(diff) > 0.01F) statMap.addStatValue(DefaultEntityStatTypes.getStamina(), diff);
             }
         }
-        long framePlaybackTick = frame.tickNumber();
-        List<PlayerRecordingComponent.ActionEvent> events = clone.pollActions(framePlaybackTick);
-
-        for (PlayerRecordingComponent.ActionEvent event : events) {
-            replayAction(ref, event, store, cb);
-        }
     }
-
-    private void replayAction(@Nonnull Ref<EntityStore> ref,
-                              @Nonnull PlayerRecordingComponent.ActionEvent event,
+    private void despawnClone(@Nonnull Ref<EntityStore> ref,
                               @Nonnull Store<EntityStore> store,
                               @Nonnull CommandBuffer<EntityStore> cb) {
-        switch (event) {
-            case PlayerRecordingComponent.ActionEvent.MeleeAttack atk -> {
-                Vector3d pos = store.getComponent(ref, TransformComponent.getComponentType()).getPosition();
-                SoundUtil.playSoundEvent3d(
-                        SoundEvent.getAssetMap().getIndex("SFX_MeleeSwing"),
-                        SoundCategory.SFX,
-                        pos,
-                        store
-                );
-            }
-            case PlayerRecordingComponent.ActionEvent.ItemUse use -> {
-                HyStuck.get().getLogger().at(Level.FINE).log(
-                        "[ParadoxClone] Replaying item use: %s", use.interactionId());
-            }
-            case PlayerRecordingComponent.ActionEvent.Block block -> {
+        TransformComponent transform = store.getComponent(ref, TransformComponent.getComponentType());
+        if (transform != null) {
+            int sfxIndex = SoundEvent.getAssetMap().getIndex("SFX_Arrow_Fire_Hit");
+            if (sfxIndex >= 0) {
+                SoundUtil.playSoundEvent3d(sfxIndex, SoundCategory.SFX,
+                        transform.getPosition(), store);
             }
         }
+
+        EffectControllerComponent ec = store.getComponent(ref,
+                EffectControllerComponent.getComponentType());
+        if (ec != null) {
+            int effectIndex = EntityEffect.getAssetMap().getIndex("CloneDissipate");
+            HyStuck.get().getLogger().at(Level.INFO).log(
+                    "[Clone] EffectController=%s, effectIndex=%d",
+                    ec != null ? "found" : "NULL",
+                    effectIndex);
+            EntityEffect effect = EntityEffect.getAssetMap().getAsset(effectIndex);
+            if (effect != null && effectIndex >= 0) {
+                ec.addEffect(ref, effectIndex, effect, 0.6F,
+                        OverlapBehavior.OVERWRITE, store);
+            }
+        }
+
+        cb.removeEntity(ref, RemoveReason.REMOVE);
     }
 }

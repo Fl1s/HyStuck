@@ -13,19 +13,27 @@ import java.util.List;
 public class ParadoxCloneComponent implements Component<EntityStore> {
 
     private final List<PlayerRecordingComponent.Frame> frames;
-    private final List<PlayerRecordingComponent.TimestampedAction> actions;
     private final long endTick;
-    private int currentIndex = 0;
-    private float timeAccumulator = 0.0F;
-    private long currentPlaybackTick;
+
+    private float playbackTime = 0.0F;
+    private float lastPlaybackTime = 0.0F;
+    private int lastIndex = -1;
+
+    private final float secondsPerSample;
+    private final float duration;
 
     public ParadoxCloneComponent(@Nonnull List<PlayerRecordingComponent.Frame> frames,
-                                 @Nonnull List<PlayerRecordingComponent.TimestampedAction> actions,
-                                 long endTick) {
+                                 long endTick,
+                                 int sampleIntervalTicks) {
+
         this.frames = frames;
-        this.actions = actions;
         this.endTick = endTick;
-        this.currentPlaybackTick = frames.isEmpty() ? 0 : frames.get(0).tickNumber();
+
+        float ticksPerSecond = 30.0F;
+        this.secondsPerSample = sampleIntervalTicks / ticksPerSecond;
+        long first = frames.getFirst().tickNumber();
+        long last = frames.getLast().tickNumber();
+        this.duration = (last - first) / 30.0f;
     }
 
     @Nonnull
@@ -34,36 +42,41 @@ public class ParadoxCloneComponent implements Component<EntityStore> {
     }
 
     @Nullable
-    public PlayerRecordingComponent.Frame advance(float dt, int sampleIntervalTicks) {
+    public PlayerRecordingComponent.Frame advance(float dt) {
         if (isFinished()) return null;
 
-        float ticksPerSecond = 30.0F;
-        float secondsPerSample = sampleIntervalTicks / ticksPerSecond;
+        lastPlaybackTime = playbackTime;
+        playbackTime += dt;
 
-        timeAccumulator += dt;
-        if (timeAccumulator >= secondsPerSample) {
-            timeAccumulator -= secondsPerSample;
-            PlayerRecordingComponent.Frame frame = frames.get(currentIndex);
-            currentIndex++;
-            return frame;
+        if (playbackTime >= duration) {
+            playbackTime = duration;
+            return null;
+        }
+
+        int index = (int)(playbackTime / secondsPerSample);
+
+        if (index != lastIndex) {
+            lastIndex = index;
+            return frames.get(index);
         }
         return null;
     }
 
-    @Nonnull
-    public List<PlayerRecordingComponent.ActionEvent> pollActions(long newPlaybackTick) {
-        List<PlayerRecordingComponent.ActionEvent> result = new ArrayList<>();
-        for (PlayerRecordingComponent.TimestampedAction a : actions) {
-            if (a.tickNumber() > currentPlaybackTick && a.tickNumber() <= newPlaybackTick) {
-                result.add(a.event());
-            }
-        }
-        currentPlaybackTick = newPlaybackTick;
-        return result;
+    public void rewind(float seconds) {
+        playbackTime = Math.max(0.0F, playbackTime - seconds);
+        lastPlaybackTime = playbackTime;
+        lastIndex = -1;
+        playbackTime = 0.0F;
+    }
+
+    private int tickToIndex(long tick) {
+        float ticksPerSecond = 30.0F;
+        float time = tick / ticksPerSecond;
+        return (int)(time / secondsPerSample);
     }
 
     public boolean isFinished() {
-        return currentIndex >= frames.size();
+        return playbackTime >= duration;
     }
 
     public long getEndTick() {
@@ -74,16 +87,19 @@ public class ParadoxCloneComponent implements Component<EntityStore> {
         return frames.size();
     }
 
-    public int getCurrentIndex() {
-        return currentIndex;
+    public float getPlaybackTime() {
+        return playbackTime;
     }
 
     @Override
     public Component<EntityStore> clone() {
         ParadoxCloneComponent copy = new ParadoxCloneComponent(
-                new ArrayList<>(this.frames), new ArrayList<>(this.actions), this.endTick);
-        copy.currentIndex = this.currentIndex;
-        copy.timeAccumulator = this.timeAccumulator;
+                new ArrayList<>(this.frames),
+                this.endTick,
+                (int)(secondsPerSample * 30.0F)
+        );
+        copy.playbackTime = this.playbackTime;
+        copy.lastPlaybackTime = this.lastPlaybackTime;
         return copy;
     }
 }

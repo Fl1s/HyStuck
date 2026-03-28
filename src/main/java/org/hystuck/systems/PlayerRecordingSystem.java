@@ -18,12 +18,10 @@ import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsModule;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import org.hystuck.HyStuck;
 import org.hystuck.components.PlayerRecordingComponent;
 import org.hystuck.components.RewindStateComponent;
 
 import javax.annotation.Nonnull;
-import java.util.logging.Level;
 
 public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
 
@@ -107,13 +105,6 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
         }
 
         ItemStack heldItem = null;
-/*        PlayerRef playerRef = chunk.getComponent(index, PlayerRef.getComponentType());
-        if (playerRef != null) {
-            Inventory inventory = playerRef; // уточни имя метода по API
-            if (hotbar != null) {
-                heldItem = hotbar; // активный слот
-            }
-        }*/
 
         recording.maybeSample(
                 worldTick,

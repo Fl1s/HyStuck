@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.math.vector.Vector3f;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
+import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.*;
 import com.hypixel.hytale.server.core.modules.entity.player.PlayerSkinComponent;
@@ -17,6 +18,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
 import org.hystuck.components.ParadoxCloneComponent;
 import org.hystuck.components.PlayerRecordingComponent;
+import org.hystuck.components.PositionHistoryComponent;
 
 import javax.annotation.Nonnull;
 import java.util.List;
@@ -69,11 +71,10 @@ public final class ParadoxCloneService {
 
         long fromTick = frames.getLast().tickNumber();
         long toTick = frames.getFirst().tickNumber();
-        List<PlayerRecordingComponent.TimestampedAction> actions =
-                recording.extractActions(fromTick, toTick);
+        int sampleInterval = HyStuck.get().getPositionSampleIntervalTicks();
 
         ParadoxCloneComponent cloneComponent =
-                new ParadoxCloneComponent(frames, actions, endTick);
+                new ParadoxCloneComponent(frames, endTick, sampleInterval);
 
         ModelComponent playerModel = cb.getComponent(playerRef, ModelComponent.getComponentType());
 
@@ -100,6 +101,7 @@ public final class ParadoxCloneService {
 
         Holder<EntityStore> holder = EntityStore.REGISTRY.newHolder();
 
+
         holder.addComponent(TransformComponent.getComponentType(),
                 new TransformComponent(position.clone(), rotation.clone()));
         holder.addComponent(HeadRotation.getComponentType()
@@ -125,12 +127,16 @@ public final class ParadoxCloneService {
                     (PlayerSkinComponent) playerSkin.clone());
         }
 
-        holder.addComponent(MovementStatesComponent.getComponentType(), new MovementStatesComponent());
-        holder.addComponent(ParadoxCloneComponent.getComponentType(), cloneComponent);
-        holder.ensureComponent(UUIDComponent.getComponentType());
+        holder.addComponent(EffectControllerComponent.getComponentType(),
+                new EffectControllerComponent());
+        holder.addComponent(MovementStatesComponent.getComponentType(),
+                new MovementStatesComponent());
+        holder.addComponent(ParadoxCloneComponent.getComponentType(),
+                cloneComponent);
         holder.addComponent(NetworkId.getComponentType(),
                 new NetworkId(cb.getExternalData().takeNextNetworkId()));
 
+        holder.ensureComponent(UUIDComponent.getComponentType());
         return cb.addEntity(holder, AddReason.SPAWN);
     }
 

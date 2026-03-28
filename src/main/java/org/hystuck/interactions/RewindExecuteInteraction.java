@@ -17,25 +17,24 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Sim
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
-import org.hystuck.components.NearbyMobComponent;
-import org.hystuck.components.NearbyPlayerComponent;
-import org.hystuck.components.PlayerRecordingComponent;
-import org.hystuck.components.RewindPendingComponent;
+import org.hystuck.components.*;
 import org.hystuck.service.ParadoxCloneService;
 import org.hystuck.service.RewindService;
 import org.hystuck.service.RewindTracker;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.logging.Level;
 
 public class RewindExecuteInteraction extends SimpleInstantInteraction {
 
     public static BuilderCodec<RewindExecuteInteraction> CODEC;
 
-    protected float maxChargeTime = 2.0F;
-    protected float maxRewindSeconds = 10.0F;
+    protected float maxChargeTime = 6.0F;
+    protected float maxRewindSeconds = 60.0F;
     protected boolean clampToAvailable = true;
     protected double durabilityCost = 0.0;
     protected boolean consumeItem = false;
@@ -93,6 +92,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
         int skipped = 0;
 
         RewindTracker.reset();
+        Set<Ref<EntityStore>> alreadyQueued = new HashSet<>();
 
         NearbyMobComponent mobTarget = cb.getComponent(playerRef, NearbyMobComponent.getComponentType());
         if (mobTarget == null || !mobTarget.hasMobs()) {
@@ -102,6 +102,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
             List<Ref<EntityStore>> mobs = mobTarget.getNearbyMobs();
 
             for (Ref<EntityStore> mobRef : mobs) {
+                if (!alreadyQueued.add(mobRef)) continue;
                 RewindService.RewindResult result = RewindService.triggerRewind(mobRef, cb, world, rewindSeconds, this.clampToAvailable, this.playbackSpeed);
                 if (result instanceof RewindService.RewindResult.Success || result instanceof RewindService.RewindResult.AlreadyRewinding) {
                     rewound++;
@@ -117,6 +118,30 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
             HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Rewound %d mob(s) for %.1fs (skipped=%d)", rewound, rewindSeconds, skipped);
         }
 
+        NearbyCloneComponent cloneTarget = cb.getComponent(playerRef, NearbyCloneComponent.getComponentType());
+        if (cloneTarget == null || !cloneTarget.hasClones()) {
+            fail(context);
+            HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] No clones in chunk radius to rewind");
+        } else {
+            List<Ref<EntityStore>> clones = cloneTarget.getNearbyClones();
+
+            for (Ref<EntityStore> cloneRef : clones) {
+                if (!alreadyQueued.add(cloneRef)) continue;
+                RewindService.RewindResult result = RewindService.triggerRewind(cloneRef, cb, world, rewindSeconds, this.clampToAvailable, this.playbackSpeed);
+                if (result instanceof RewindService.RewindResult.Success || result instanceof RewindService.RewindResult.AlreadyRewinding) {
+                    rewound++;
+                } else {
+                    skipped++;
+                    HyStuck.get().getLogger().at(Level.FINE).log("[Rewind] Skipped clone: %s", RewindService.getErrorMessage(result));
+                }
+            }
+            if (rewound == 0) {
+                fail(context);
+                HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] All %d clone(s) skipped (no history or already rewinding)", clones.size());
+            }
+            HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Rewound %d clone(s) for %.1fs (skipped=%d)", rewound, rewindSeconds, skipped);
+        }
+
         NearbyPlayerComponent nearbyPlayers = cb.getComponent(playerRef, NearbyPlayerComponent.getComponentType());
         if (nearbyPlayers != null) {
             for (Ref<EntityStore> otherPlayerRef : nearbyPlayers.getPlayers()) {
@@ -129,24 +154,13 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
             }
         }
 
+        if (cb.getComponent(playerRef, RewindPendingComponent.getComponentType()) != null) {
+            cb.removeComponent(playerRef, RewindPendingComponent.getComponentType());
+        }
+
         cb.addComponent(playerRef,
                 RewindPendingComponent.getComponentType(),
                 new RewindPendingComponent(rewindSeconds));
-
-/*        ParadoxCloneService.SpawnResult spawnResult =
-                ParadoxCloneService.spawnClone(playerRef, cb, world, rewindSeconds);
-
-        if (!(spawnResult instanceof ParadoxCloneService.SpawnResult.Success)) {
-            String msg = switch (spawnResult) {
-                case ParadoxCloneService.SpawnResult.NoHistory _ -> "No history";
-                case ParadoxCloneService.SpawnResult.InsufficientHistory(var avail, var req) ->
-                        "Insufficient history (%.1fs / %.1fs)".formatted(avail, req);
-                case ParadoxCloneService.SpawnResult.SpawnFailed _ -> "Spawn failed";
-                default -> "Unknown error";
-            };
-            HyStuck.get().getLogger().at(Level.WARNING).log("[RewindExecuteInteraction] Clone spawn failed: " + msg);
-            fail(context);
-        }*/
 
         HyStuck.get().getLogger().at(Level.INFO).log(
                 "[RewindExecuteInteraction] Player rewinded for %.1fs + clone spawned", rewindSeconds);
@@ -160,7 +174,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
 
     private void triggerCooldown(@Nonnull CooldownHandler cooldownHandler) {
         if (this.cooldown == null || this.cooldown.cooldown <= 0.0F) return;
-        String id = this.cooldown.cooldownId != null ? this.cooldown.cooldownId : "rewind_interaction_cooldown";
+        String id = this.cooldown.cooldownId != null ? this.cooldown.cooldownId : "rewind_cooldown";
         CooldownHandler.Cooldown cd = cooldownHandler.getCooldown(
                 id, this.cooldown.cooldown,
                 this.cooldown.chargeTimes != null ? this.cooldown.chargeTimes : new float[0],
