@@ -34,6 +34,8 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
     private long lastExtractionEndTick = Long.MIN_VALUE;
 
     /**
+     * Configures sampling cadence, buffer size, and session start tick.
+     *
      * @param sampleIntervalTicks ticks between stored frames
      * @param maxHistorySeconds   cap on buffer span (drives {@code maxFrames})
      * @param joinTick            world tick when the player session started (session length cap)
@@ -47,6 +49,8 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
     }
 
     /**
+     * Plugin-registered {@link ComponentType} for this component.
+     *
      * @return registered component type from {@link HyStuck}
      */
     @Nonnull

@@ -18,6 +18,10 @@ public class NearbyPlayerComponent implements Component<EntityStore> {
 
     private final List<Ref<EntityStore>> nearbyPlayers = new ArrayList<>();
 
+    /** Creates an empty nearby-player list (repopulated each tick). */
+    public NearbyPlayerComponent() {
+    }
+
     /**
      * Plugin-registered {@link ComponentType} for this component.
      *
