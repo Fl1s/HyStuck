@@ -20,6 +20,16 @@ public final class GameConstants {
      */
     public static final float NEARBY_RADIUS_SQ = NEARBY_RADIUS_BLOCKS * NEARBY_RADIUS_BLOCKS;
 
+    /**
+     * Radius in blocks for attributing block place/break events to a player for rewind history.
+     */
+    public static final float BLOCK_TRACK_RADIUS_BLOCKS = 32.0F;
+
+    /**
+     * Squared radius for block change tracking (place/break) relative to the player.
+     */
+    public static final float BLOCK_TRACK_RADIUS_SQ = BLOCK_TRACK_RADIUS_BLOCKS * BLOCK_TRACK_RADIUS_BLOCKS;
+
     private GameConstants() {
     }
 
