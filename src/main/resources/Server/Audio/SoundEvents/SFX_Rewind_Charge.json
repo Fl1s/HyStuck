@@ -1,0 +1,13 @@
+{
+  "Volume": -12.0,
+  "Pitch": 0.0,
+  "StartAttenuationDistance": 2.0,
+  "MaxDistance": 24.0,
+  "MaxInstance": 10,
+  "Layers": [
+    {
+      "Looping": true,
+      "Files": ["Sounds/endOfRewind.ogg"]
+    }
+  ]
+}

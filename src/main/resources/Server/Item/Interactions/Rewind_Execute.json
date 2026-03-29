@@ -1,0 +1,13 @@
+{
+  "Type": "RewindExecute",
+  "MaxChargeTime": 6.0,
+  "MaxRewindSeconds": 60.0,
+  "PlaybackSpeed": 2.0,
+  "ClampToAvailable": true,
+  "DurabilityCost": 0.0,
+  "ConsumeItem": false,
+  "Cooldown": {
+    "CooldownId": "rewind_cooldown",
+    "Cooldown": 2.0
+  }
+}

@@ -1,4 +1,4 @@
-rootProject.name = "dev.hytalemodding"
+rootProject.name = "HyStuck"
 
 plugins {
     // See documentation on https://scaffoldit.dev
@@ -21,8 +21,9 @@ hytale {
     }
 
     manifest {
-        Group = "HytaleModding"
-        Name = "ExamplePlugin"
-        Main = "dev.hytalemodding.ExamplePlugin"
+        Group = "HyStuck"
+        Name = "Timetables"
+        Main = "org.hystuck.HyStuck"
+        IncludesAssetPack = true
     }
 }

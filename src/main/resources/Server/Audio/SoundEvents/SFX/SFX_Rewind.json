@@ -2,10 +2,8 @@
   "Layers": [
     {
       "Files": [
-        "Sounds/rewind1.ogg",
-        "Sounds/rewind2.ogg",
-        "Sounds/rewind3.ogg",
-        "Sounds/rewind4.ogg"
+        "Sounds/fastRewind.ogg",
+        "Sounds/longRewind.ogg"
       ],
       "RandomSettings": {
         "MinPitch": 0,

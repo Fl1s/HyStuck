@@ -1,20 +1,25 @@
 {
-    "Group": "HytaleModding",
-    "Name": "ExamplePlugin",
-    "Version": "0.0.0",
-    "Description": "Description of your plugin",
+    "Group": "HyStuck",
+    "Name": "Timetables",
+    "Version": "v0.7",
+    "Description": "Timetables for time travelling",
     "Authors": [
         {
-            "Name": "Your Name",
-            "Email": "your.email@example.com",
-            "Url": "https://your-website.com"
+            "Name": "Fl1s",
+            "Email": "commercialfl1s@gmail.com",
+            "Url": "https://github.com/fl1s"
+        },
+        {
+            "Name": "Karkachy",
+            "Email": "_______@gmail.com",
+            "Url": "https://github.com/karkachy"
         }
     ],
     "Website": "https://your-plugin-website.com",
     "DisabledByDefault": false,
-    "IncludesAssetPack": false,
+    "IncludesAssetPack": true,
     "Dependencies": {},
     "OptionalDependencies": {},
     "ServerVersion": "*",
-    "Main": "dev.hytalemodding.ExamplePlugin"
+    "Main": "org.hystuck.HyStuck"
 }

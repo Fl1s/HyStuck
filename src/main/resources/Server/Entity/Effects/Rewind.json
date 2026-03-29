@@ -1,0 +1,16 @@
+{
+  "Name": "effects.rewind",
+  "Infinite": false,
+  "Debuff": false,
+  "Invulnerable": true,
+  "OverlapBehavior": "Ignore",
+  "ApplicationEffects": {
+    "EntityBottomTint": "#64B4FF",
+    "EntityTopTint": "#96C8FF",
+    "ScreenEffect": "ScreenEffects/rewind_overlay.png",
+    "HorizontalSpeedMultiplier": 0.0,
+    "MovementEffects": {
+      "DisableAll": true
+    }
+  }
+}

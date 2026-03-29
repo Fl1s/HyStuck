@@ -1,0 +1,56 @@
+package org.hystuck.systems.utils;
+
+import com.hypixel.hytale.component.ArchetypeChunk;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import org.hystuck.components.RewindPendingComponent;
+import org.hystuck.components.RewindStateComponent;
+import org.hystuck.service.CloneService;
+import org.hystuck.service.RewindTracker;
+
+import javax.annotation.Nonnull;
+
+public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
+
+    private Query<EntityStore> query;
+
+    @Nonnull
+    @Override
+    public Query<EntityStore> getQuery() {
+        if (query == null) {
+            query = Query.and(RewindPendingComponent.getComponentType());
+        }
+        return query;
+    }
+
+    @Override
+    public boolean isParallel(int a, int b) {
+        return false;
+    }
+
+    @Override
+    public void tick(float dt, int index,
+                     @Nonnull ArchetypeChunk<EntityStore> chunk,
+                     @Nonnull Store<EntityStore> store,
+                     @Nonnull CommandBuffer<EntityStore> cb) {
+
+        if (!RewindTracker.allComplete()) return;
+
+        if (chunk.getComponent(index, RewindStateComponent.getComponentType()) != null) return;
+
+        RewindPendingComponent pending =
+                chunk.getComponent(index, RewindPendingComponent.getComponentType());
+        if (pending == null) return;
+
+        Ref<EntityStore> ref = chunk.getReferenceTo(index);
+        World world = store.getExternalData().getWorld();
+
+        CloneService.spawnClone(ref, cb, world, pending.getRewindSeconds());
+        cb.removeComponent(ref, RewindPendingComponent.getComponentType());
+    }
+}
