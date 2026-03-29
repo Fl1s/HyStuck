@@ -23,10 +23,20 @@ import org.hystuck.components.RewindStateComponent;
 
 import javax.annotation.Nonnull;
 
+/**
+ * Records player {@link org.hystuck.components.PlayerRecordingComponent.Frame}s while not rewinding.
+ */
 public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
+
+    /** Creates the system (registered by the plugin). */
+    public PlayerRecordingSystem() {
+    }
 
     private Query<EntityStore> query;
 
+    /**
+     * @return players with recording, transform, and head rotation
+     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
@@ -41,11 +51,23 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
         return query;
     }
 
+    /**
+     * @return {@code false} (runs single-threaded)
+     */
     @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {
         return false;
     }
 
+    /**
+     * Appends a {@link org.hystuck.components.PlayerRecordingComponent.Frame} when not rewinding.
+     *
+     * @param dt    delta seconds
+     * @param index entity index in the chunk
+     * @param chunk archetype chunk
+     * @param store entity store
+     * @param cb    command buffer
+     */
     @Override
     public void tick(float dt, int index,
                      @Nonnull ArchetypeChunk<EntityStore> chunk,

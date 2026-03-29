@@ -10,18 +10,27 @@ import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import org.hystuck.GameConstants;
 import org.hystuck.components.NearbyCloneComponent;
-import org.hystuck.systems.buffers.CloneBuffer;
+import org.hystuck.systems.buffers.SpatialTickBuffer;
+import org.hystuck.util.SpatialQueries;
 
 import javax.annotation.Nonnull;
 
+/**
+ * Fills {@link org.hystuck.components.NearbyCloneComponent} for clones in radius (excludes self).
+ */
 public class CloneTargetingSystem extends EntityTickingSystem<EntityStore> {
 
-    public static final float CHUNK_RADIUS = 16.0F;
-    private static final float CHUNK_RADIUS_SQ = CHUNK_RADIUS * CHUNK_RADIUS;
+    /** Creates the system (registered by the plugin). */
+    public CloneTargetingSystem() {
+    }
 
     private Query<EntityStore> query;
 
+    /**
+     * @return players with {@link NearbyCloneComponent} and a transform
+     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
@@ -35,11 +44,23 @@ public class CloneTargetingSystem extends EntityTickingSystem<EntityStore> {
         return query;
     }
 
+    /**
+     * @return {@code false} (runs single-threaded)
+     */
     @Override
     public boolean isParallel(int a, int b) {
         return false;
     }
 
+    /**
+     * Repopulates {@link NearbyCloneComponent} from {@link SpatialTickBuffer#getClones()} within radius.
+     *
+     * @param dt    delta seconds
+     * @param index entity index in the chunk
+     * @param chunk archetype chunk
+     * @param store entity store
+     * @param cb    command buffer
+     */
     @Override
     public void tick(float dt, int index,
                      @Nonnull ArchetypeChunk<EntityStore> chunk,
@@ -54,12 +75,9 @@ public class CloneTargetingSystem extends EntityTickingSystem<EntityStore> {
         Vector3d myPos = transform.getPosition();
         target.clear();
 
-        for (CloneBuffer.CloneEntry entry : CloneBuffer.getClones()) {
+        for (SpatialTickBuffer.Entry entry : SpatialTickBuffer.getClones()) {
             if (entry.ref().equals(self)) continue;
-            float dx = (float) (entry.position().getX() - myPos.getX());
-            float dy = (float) (entry.position().getY() - myPos.getY());
-            float dz = (float) (entry.position().getZ() - myPos.getZ());
-            if (dx * dx + dy * dy + dz * dz <= CHUNK_RADIUS_SQ) {
+            if (SpatialQueries.withinRadiusSq(entry.position(), myPos, GameConstants.NEARBY_RADIUS_SQ)) {
                 target.add(entry.ref());
             }
         }

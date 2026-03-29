@@ -10,9 +10,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
-import com.hypixel.hytale.server.core.modules.entitystats.EntityStatValue;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsModule;
-import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -20,14 +18,25 @@ import org.hystuck.HyStuck;
 import org.hystuck.components.CloneComponent;
 import org.hystuck.components.PlayerRecordingComponent;
 import org.hystuck.components.RewindStateComponent;
+import org.hystuck.util.EntityStatUtil;
 
 import javax.annotation.Nonnull;
 import java.util.logging.Level;
 
+/**
+ * Advances {@link org.hystuck.components.CloneComponent} playback: teleport, movement, stats, despawn when finished.
+ */
 public class CloneSystem extends EntityTickingSystem<EntityStore> {
+
+    /** Creates the system (registered by the plugin). */
+    public CloneSystem() {
+    }
 
     private Query<EntityStore> query;
 
+    /**
+     * @return clone entities with transform and head rotation (playback-capable)
+     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
@@ -41,11 +50,23 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
         return query;
     }
 
+    /**
+     * @return {@code false} (runs single-threaded)
+     */
     @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {
         return false;
     }
 
+    /**
+     * Advances clone playback; despawns with SFX when finished; skips entities that are mid-player rewind.
+     *
+     * @param dt    delta seconds
+     * @param index entity index in the chunk
+     * @param chunk archetype chunk
+     * @param store entity store
+     * @param cb    command buffer
+     */
     @Override
     public void tick(float dt, int index,
                      @Nonnull ArchetypeChunk<EntityStore> chunk,
@@ -91,19 +112,13 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
         EntityStatMap statMap = chunk.getComponent(index,
                 EntityStatsModule.get().getEntityStatMapComponentType());
         if (statMap != null) {
-            EntityStatValue hp = statMap.get(DefaultEntityStatTypes.getHealth());
-            if (hp != null) {
-                float diff = frame.health() - hp.get();
-                if (Math.abs(diff) > 0.01F) statMap.addStatValue(DefaultEntityStatTypes.getHealth(), diff);
-            }
-            EntityStatValue sp = statMap.get(DefaultEntityStatTypes.getStamina());
-            if (sp != null) {
-                float diff = frame.stamina() - sp.get();
-                if (Math.abs(diff) > 0.01F) statMap.addStatValue(DefaultEntityStatTypes.getStamina(), diff);
-            }
+        EntityStatUtil.applyHealthStaminaDelta(statMap, frame.health(), frame.stamina());
         }
     }
 
+    /**
+     * Plays a hit SFX at the clone position and removes the entity.
+     */
     private void despawnClone(@Nonnull Ref<EntityStore> ref,
                               @Nonnull Store<EntityStore> store,
                               @Nonnull CommandBuffer<EntityStore> cb) {

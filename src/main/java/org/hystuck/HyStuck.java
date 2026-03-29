@@ -27,6 +27,13 @@ import org.hystuck.systems.utils.RewindSystem;
 import javax.annotation.Nonnull;
 import java.util.logging.Level;
 
+/**
+ * HyStuck plugin: registers ECS components/systems for rewind history, paradox clone playback,
+ * and the {@link org.hystuck.interactions.RewindExecuteInteraction} interaction.
+ *
+ * <p>History length is controlled by {@link #getPositionSampleIntervalTicks()} (samples per tick step)
+ * and {@link #getMaxHistorySeconds()} (cap on how far back stored samples can represent).</p>
+ */
 public class HyStuck extends JavaPlugin {
     private static HyStuck instance;
     private final int positionSampleIntervalTicks = 1;
@@ -42,17 +49,30 @@ public class HyStuck extends JavaPlugin {
     private ComponentType<EntityStore, PlayerRecordingComponent> playerRecordingComponentType;
     private ComponentType<EntityStore, CloneComponent> paradoxCloneComponentType;
     private ComponentType<EntityStore, RewindPendingComponent> rewindPendingComponentType;
-    private ComponentType<EntityStore, BlockHistoryComponent> blockHistoryComponentType;
 
+    /**
+     * Creates the plugin instance; {@link #setup()} runs later to register components and systems.
+     *
+     * @param init plugin bootstrap context from the server
+     */
     public HyStuck(@Nonnull JavaPluginInit init) {
         super(init);
     }
 
+    /**
+     * Returns the loaded plugin singleton.
+     *
+     * @return the singleton plugin instance after {@link #setup()} has run
+     */
     @Nonnull
     public static HyStuck get() {
         return instance;
     }
 
+    /**
+     * Registers HyStuck {@link com.hypixel.hytale.component.ComponentType component types}, ECS systems,
+     * the rewind interaction codec, and the player-ready hook that attaches per-player components.
+     */
     @Override
     protected void setup() {
         instance = this;
@@ -90,9 +110,6 @@ public class HyStuck extends JavaPlugin {
                 () -> {
                     throw new UnsupportedOperationException("Must be created with parameters");
                 });
-        blockHistoryComponentType = EntityStore.REGISTRY.registerComponent(
-                BlockHistoryComponent.class,
-                () -> new BlockHistoryComponent(maxHistorySeconds * 30));
 
 
         getEntityStoreRegistry().registerSystem(new PositionInitSystem());
@@ -116,6 +133,10 @@ public class HyStuck extends JavaPlugin {
         getLogger().at(Level.INFO).log("HyStuck setup complete");
     }
 
+    /**
+     * Ensures nearby and recording components exist for the joining player, using the world's current tick
+     * as the recording baseline.
+     */
     private void onPlayerReady(@Nonnull PlayerReadyEvent event) {
         Player player = event.getPlayer();
         Ref<EntityStore> ref = player.getReference();
@@ -142,61 +163,102 @@ public class HyStuck extends JavaPlugin {
                     new PlayerRecordingComponent(positionSampleIntervalTicks, maxHistorySeconds, joinTick));
         }
 
-        if (store.getComponent(ref, blockHistoryComponentType) == null)
-            store.addComponent(ref, blockHistoryComponentType,
-                    new BlockHistoryComponent(maxHistorySeconds * 30));
     }
 
-
+    /**
+     * Registered ECS type for position history on entities.
+     *
+     * @return registered type for {@link PositionHistoryComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, PositionHistoryComponent> getPositionHistoryComponentType() {
         return positionHistoryComponentType;
     }
 
+    /**
+     * Registered ECS type for queued paradox clone spawn.
+     *
+     * @return registered type for {@link RewindPendingComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, RewindPendingComponent> getRewindPendingComponentType() {
         return rewindPendingComponentType;
     }
 
-    @Nonnull
-    public ComponentType<EntityStore, BlockHistoryComponent> getBlockHistoryComponentType() {
-        return blockHistoryComponentType;
-    }
-
+    /**
+     * Registered ECS type for active rewind playback state.
+     *
+     * @return registered type for {@link RewindStateComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, RewindStateComponent> getRewindStateComponentType() {
         return rewindStateComponentType;
     }
 
+    /**
+     * Registered ECS type for per-player nearby mob lists.
+     *
+     * @return registered type for {@link NearbyMobComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, NearbyMobComponent> getNearbyMobComponentType() {
         return nearbyMobComponentType;
     }
 
+    /**
+     * Registered ECS type for per-player nearby player lists.
+     *
+     * @return registered type for {@link NearbyPlayerComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, NearbyPlayerComponent> getNearbyPlayerComponentType() {
         return nearbyPlayerComponentType;
     }
 
+    /**
+     * Registered ECS type for per-player nearby clone lists.
+     *
+     * @return registered type for {@link NearbyCloneComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, NearbyCloneComponent> getNearbyCloneComponentType() {
         return nearbyCloneComponentType;
     }
 
+    /**
+     * Registered ECS type for paradox-clone recording buffers.
+     *
+     * @return registered type for {@link PlayerRecordingComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, PlayerRecordingComponent> getPlayerRecordingComponentType() {
         return playerRecordingComponentType;
     }
 
+    /**
+     * Registered ECS type for paradox clone playback.
+     *
+     * @return registered type for {@link CloneComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, CloneComponent> getParadoxCloneComponentType() {
         return paradoxCloneComponentType;
     }
 
+    /**
+     * Minimum ticks between {@link PositionHistoryComponent} samples (1 = every tick).
+     *
+     * @return sample interval in ticks
+     */
     public int getPositionSampleIntervalTicks() {
         return positionSampleIntervalTicks;
     }
 
+    /**
+     * Upper bound on how many seconds of pose history can be retained (drives ring buffer size).
+     *
+     * @return max history span in seconds
+     */
     public int getMaxHistorySeconds() {
         return maxHistorySeconds;
     }

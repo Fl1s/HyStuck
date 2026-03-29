@@ -1,6 +1,5 @@
 package org.hystuck.systems.mobs;
 
-
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Store;
@@ -10,18 +9,28 @@ import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import org.hystuck.GameConstants;
 import org.hystuck.components.NearbyMobComponent;
-import org.hystuck.systems.buffers.MobBuffer;
+import org.hystuck.systems.buffers.SpatialTickBuffer;
+import org.hystuck.util.SpatialQueries;
 
 import javax.annotation.Nonnull;
 
+/**
+ * Fills {@link org.hystuck.components.NearbyMobComponent} from the spatial buffer using squared-distance radius
+ * {@link org.hystuck.GameConstants#NEARBY_RADIUS_SQ}.
+ */
 public class MobTargetingSystem extends EntityTickingSystem<EntityStore> {
 
-    public static final float CHUNK_RADIUS = 16.0F;
-    private static final float CHUNK_RADIUS_SQ = CHUNK_RADIUS * CHUNK_RADIUS;
+    /** Creates the system (registered by the plugin). */
+    public MobTargetingSystem() {
+    }
 
     private Query<EntityStore> query;
 
+    /**
+     * @return players with {@link org.hystuck.components.NearbyMobComponent} and a transform
+     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
@@ -35,11 +44,23 @@ public class MobTargetingSystem extends EntityTickingSystem<EntityStore> {
         return query;
     }
 
+    /**
+     * @return {@code false} (runs single-threaded)
+     */
     @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {
         return false;
     }
 
+    /**
+     * Repopulates {@link org.hystuck.components.NearbyMobComponent} from {@link SpatialTickBuffer#getMobs()}.
+     *
+     * @param dt    delta seconds
+     * @param index entity index in the chunk
+     * @param chunk archetype chunk
+     * @param store entity store
+     * @param cb    command buffer
+     */
     @Override
     public void tick(float dt, int index,
                      @Nonnull ArchetypeChunk<EntityStore> chunk,
@@ -53,11 +74,8 @@ public class MobTargetingSystem extends EntityTickingSystem<EntityStore> {
         Vector3d playerPos = transform.getPosition();
         target.clearMobs();
 
-        for (MobBuffer.MobEntry mob : MobBuffer.getMobs()) {
-            float dx = (float) (mob.position().getX() - playerPos.getX());
-            float dy = (float) (mob.position().getY() - playerPos.getY());
-            float dz = (float) (mob.position().getZ() - playerPos.getZ());
-            if (dx * dx + dy * dy + dz * dz <= CHUNK_RADIUS_SQ) {
+        for (SpatialTickBuffer.Entry mob : SpatialTickBuffer.getMobs()) {
+            if (SpatialQueries.withinRadiusSq(mob.position(), playerPos, GameConstants.NEARBY_RADIUS_SQ)) {
                 target.addMob(mob.ref());
             }
         }

@@ -15,6 +15,7 @@ import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import org.hystuck.GameConstants;
 import org.hystuck.HyStuck;
 import org.hystuck.components.CloneComponent;
 import org.hystuck.components.PlayerRecordingComponent;
@@ -23,11 +24,25 @@ import javax.annotation.Nonnull;
 import java.util.List;
 import java.util.logging.Level;
 
+/**
+ * Spawns a paradox clone entity that replays recent {@link org.hystuck.components.PlayerRecordingComponent.Frame}s
+ * via {@link org.hystuck.components.CloneComponent}.
+ */
 public final class CloneService {
 
     private CloneService() {
     }
 
+    /**
+     * Builds a {@link CloneComponent} from the player's recording, spawns a clone entity at the player's
+     * pose, and attaches appearance/movement components copied from the player when available.
+     *
+     * @param playerRef player entity
+     * @param cb        command buffer used for reads and {@code addEntity}
+     * @param world     world providing the current tick for frame extraction
+     * @param seconds   playback window to pull from history
+     * @return spawn outcome; {@link SpawnResult.Success} carries the requested duration when accepted
+     */
     @Nonnull
     public static SpawnResult spawnClone(@Nonnull Ref<EntityStore> playerRef,
                                          @Nonnull CommandBuffer<EntityStore> cb,
@@ -66,7 +81,7 @@ public final class CloneService {
         Vector3f headRot = headRotation.getRotation().clone();
 
 
-        long endTick = currentTick + (long) (seconds * 30.0F);
+        long endTick = currentTick + GameConstants.secondsToTicks(seconds);
 
         int sampleInterval = HyStuck.get().getPositionSampleIntervalTicks();
 
@@ -88,6 +103,11 @@ public final class CloneService {
         return new SpawnResult.Success(seconds);
     }
 
+    /**
+     * Assembles a holder with transform, model, skin, and clone playback state, then spawns it into the world.
+     *
+     * @return reference to the new entity, or {@code null} if spawn failed
+     */
     private static Ref<EntityStore> spawnCloneEntity(@Nonnull CommandBuffer<EntityStore> cb,
                                                      @Nonnull Vector3d position,
                                                      @Nonnull Vector3f rotation,
@@ -137,16 +157,32 @@ public final class CloneService {
         return cb.addEntity(holder, AddReason.SPAWN);
     }
 
+    /**
+     * Outcome of {@link #spawnClone(Ref, CommandBuffer, World, float)}.
+     */
     public sealed interface SpawnResult {
+        /**
+         * Clone entity was created; value is the playback duration in seconds.
+         *
+         * @param durationSeconds applied clone playback window in seconds
+         */
         record Success(float durationSeconds) implements SpawnResult {
         }
 
+        /** No recording or no extractable frames for the requested window. */
         record NoHistory() implements SpawnResult {
         }
 
+        /**
+         * Recording does not cover the requested seconds.
+         *
+         * @param available seconds of recording present
+         * @param requested seconds requested for playback
+         */
         record InsufficientHistory(float available, float requested) implements SpawnResult {
         }
 
+        /** Holder build or required components missing. */
         record SpawnFailed() implements SpawnResult {
         }
     }

@@ -15,10 +15,21 @@ import org.hystuck.service.RewindTracker;
 
 import javax.annotation.Nonnull;
 
+/**
+ * When {@link org.hystuck.service.RewindTracker#allComplete()} and the entity has {@link org.hystuck.components.RewindPendingComponent},
+ * spawns the paradox clone via {@link org.hystuck.service.CloneService} and removes the pending marker.
+ */
 public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
+
+    /** Creates the system (registered by the plugin). */
+    public RewindCompletionSystem() {
+    }
 
     private Query<EntityStore> query;
 
+    /**
+     * @return entities that carry {@link RewindPendingComponent}
+     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
@@ -28,11 +39,23 @@ public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
         return query;
     }
 
+    /**
+     * @return {@code false} (runs single-threaded)
+     */
     @Override
     public boolean isParallel(int a, int b) {
         return false;
     }
 
+    /**
+     * Spawns a paradox clone when no rewinds are active and the entity has no {@link RewindStateComponent}.
+     *
+     * @param dt    delta seconds
+     * @param index entity index in the chunk
+     * @param chunk archetype chunk
+     * @param store entity store
+     * @param cb    command buffer
+     */
     @Override
     public void tick(float dt, int index,
                      @Nonnull ArchetypeChunk<EntityStore> chunk,

@@ -28,29 +28,98 @@ import java.util.List;
 import java.util.Set;
 import java.util.logging.Level;
 
+/**
+ * Charged interaction: rewinds nearby mobs and clones, optionally other players, then attaches
+ * {@link org.hystuck.components.RewindPendingComponent} for clone spawn. Duration scales with charge:
+ * {@code rewindSeconds = (chargeTime / maxChargeTime) * maxRewindSeconds}.
+ */
 public class RewindExecuteInteraction extends SimpleInstantInteraction {
 
+    /** Codec for asset/config loading of this interaction. */
     public static BuilderCodec<RewindExecuteInteraction> CODEC;
 
+    /** Upper bound on charge time in seconds (input to normalized charge). */
     protected float maxChargeTime = 6.0F;
+    /** Maximum rewind span in seconds at full charge. */
     protected float maxRewindSeconds = 60.0F;
+    /** When true, {@link RewindService} may shorten requested seconds to available history. */
     protected boolean clampToAvailable = true;
+    /** Durability removed from the held item when {@link #consumeItem} is false. */
     protected double durabilityCost = 0.0;
+    /** Whether to remove one item from the held stack instead of durability. */
     protected boolean consumeItem = false;
+    /** Optional interaction cooldown configuration. */
     @Nullable
     protected InteractionCooldown cooldown = null;
+    /** Rewind playback speed passed to {@link RewindService#triggerRewind}. */
     protected float playbackSpeed = 2.0F;
 
+    /** Creates a default-configured interaction instance (codec may override fields). */
+    public RewindExecuteInteraction() {
+    }
+
+    /** Marks the interaction chain as failed (no rewind applied). */
     private static void fail(@Nonnull InteractionContext context) {
         context.getState().state = InteractionState.Failed;
     }
 
+    /**
+     * Counts how many targets successfully entered rewind vs skipped (e.g. no history).
+     *
+     * @param rewound number of successful or already-rewinding targets counted as applied
+     * @param skipped   targets that could not rewind
+     */
+    private record RewindBatchCounts(int rewound, int skipped) {
+    }
+
+    /**
+     * Invokes {@link RewindService#triggerRewind} for each target, skipping duplicates in {@code alreadyQueued}.
+     *
+     * @param skippedKind label for log lines when a target is skipped
+     * @return counts for logging and success checks
+     */
+    @Nonnull
+    private RewindBatchCounts rewindTargets(@Nonnull CommandBuffer<EntityStore> cb,
+                                            @Nonnull World world,
+                                            float rewindSeconds,
+                                            @Nonnull Set<Ref<EntityStore>> alreadyQueued,
+                                            @Nonnull List<Ref<EntityStore>> targets,
+                                            @Nonnull String skippedKind) {
+        int rewound = 0;
+        int skipped = 0;
+        for (Ref<EntityStore> targetRef : targets) {
+            if (!alreadyQueued.add(targetRef)) continue;
+            RewindService.RewindResult result = RewindService.triggerRewind(
+                    targetRef, cb, world, rewindSeconds, this.clampToAvailable, this.playbackSpeed);
+            if (result instanceof RewindService.RewindResult.Success
+                    || result instanceof RewindService.RewindResult.AlreadyRewinding) {
+                rewound++;
+            } else {
+                skipped++;
+                HyStuck.get().getLogger().at(Level.FINE).log(
+                        "[Rewind] Skipped %s: %s", skippedKind, RewindService.getErrorMessage(result));
+            }
+        }
+        return new RewindBatchCounts(rewound, skipped);
+    }
+
+    /**
+     * @return server-authoritative interaction (charge time and targets resolved on the server)
+     */
     @Nonnull
     @Override
     public WaitForDataFrom getWaitForDataFrom() {
         return WaitForDataFrom.Server;
     }
 
+    /**
+     * Computes rewind duration from charge, rewinds nearby mobs/clones/players, then queues
+     * {@link RewindPendingComponent} for clone spawn after rewinds complete.
+     *
+     * @param type            interaction type
+     * @param context         runtime context (entity, buffer, held item)
+     * @param cooldownHandler optional cooldown registration
+     */
     @Override
     protected void firstRun(@Nonnull InteractionType type,
                             @Nonnull InteractionContext context,
@@ -87,8 +156,6 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
         float normalizedCharge = chargeValue / this.maxChargeTime;
         float rewindSeconds = normalizedCharge * this.maxRewindSeconds;
         World world = cb.getExternalData().getWorld();
-        int rewound = 0;
-        int skipped = 0;
 
         RewindTracker.reset();
         Set<Ref<EntityStore>> alreadyQueued = new HashSet<>();
@@ -99,22 +166,13 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
             HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] No mobs in chunk radius to rewind");
         } else {
             List<Ref<EntityStore>> mobs = mobTarget.getNearbyMobs();
-
-            for (Ref<EntityStore> mobRef : mobs) {
-                if (!alreadyQueued.add(mobRef)) continue;
-                RewindService.RewindResult result = RewindService.triggerRewind(mobRef, cb, world, rewindSeconds, this.clampToAvailable, this.playbackSpeed);
-                if (result instanceof RewindService.RewindResult.Success || result instanceof RewindService.RewindResult.AlreadyRewinding) {
-                    rewound++;
-                } else {
-                    skipped++;
-                    HyStuck.get().getLogger().at(Level.FINE).log("[Rewind] Skipped mob: %s", RewindService.getErrorMessage(result));
-                }
-            }
-            if (rewound == 0) {
+            RewindBatchCounts mobCounts = rewindTargets(cb, world, rewindSeconds, alreadyQueued, mobs, "mob");
+            if (mobCounts.rewound() == 0) {
                 fail(context);
                 HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] All %d mob(s) skipped (no history or already rewinding)", mobs.size());
             }
-            HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Rewound %d mob(s) for %.1fs (skipped=%d)", rewound, rewindSeconds, skipped);
+            HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Rewound %d mob(s) for %.1fs (skipped=%d)",
+                    mobCounts.rewound(), rewindSeconds, mobCounts.skipped());
         }
 
         NearbyCloneComponent cloneTarget = cb.getComponent(playerRef, NearbyCloneComponent.getComponentType());
@@ -123,22 +181,13 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
             HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] No clones in chunk radius to rewind");
         } else {
             List<Ref<EntityStore>> clones = cloneTarget.getNearbyClones();
-
-            for (Ref<EntityStore> cloneRef : clones) {
-                if (!alreadyQueued.add(cloneRef)) continue;
-                RewindService.RewindResult result = RewindService.triggerRewind(cloneRef, cb, world, rewindSeconds, this.clampToAvailable, this.playbackSpeed);
-                if (result instanceof RewindService.RewindResult.Success || result instanceof RewindService.RewindResult.AlreadyRewinding) {
-                    rewound++;
-                } else {
-                    skipped++;
-                    HyStuck.get().getLogger().at(Level.FINE).log("[Rewind] Skipped clone: %s", RewindService.getErrorMessage(result));
-                }
-            }
-            if (rewound == 0) {
+            RewindBatchCounts cloneCounts = rewindTargets(cb, world, rewindSeconds, alreadyQueued, clones, "clone");
+            if (cloneCounts.rewound() == 0) {
                 fail(context);
                 HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] All %d clone(s) skipped (no history or already rewinding)", clones.size());
             }
-            HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Rewound %d clone(s) for %.1fs (skipped=%d)", rewound, rewindSeconds, skipped);
+            HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Rewound %d clone(s) for %.1fs (skipped=%d)",
+                    cloneCounts.rewound(), rewindSeconds, cloneCounts.skipped());
         }
 
         NearbyPlayerComponent nearbyPlayers = cb.getComponent(playerRef, NearbyPlayerComponent.getComponentType());
@@ -172,6 +221,9 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
         context.getState().state = InteractionState.Finished;
     }
 
+    /**
+     * Starts the configured cooldown on the handler when {@link #cooldown} is set.
+     */
     private void triggerCooldown(@Nonnull CooldownHandler cooldownHandler) {
         if (this.cooldown == null || this.cooldown.cooldown <= 0.0F) return;
         String id = this.cooldown.cooldownId != null ? this.cooldown.cooldownId : "rewind_cooldown";
@@ -183,6 +235,9 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
         cd.deductCharge();
     }
 
+    /**
+     * Consumes stack quantity or durability from the held item when configured.
+     */
     private void consumeItemCost(@Nonnull InteractionContext context,
                                  @Nonnull CommandBuffer<EntityStore> cb,
                                  @Nonnull Ref<EntityStore> ref) {
@@ -207,17 +262,26 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
         }
     }
 
+    /**
+     * @return packet sent to the client to show cooldown UI when applicable
+     */
     @Nonnull
     @Override
     protected Interaction generatePacket() {
         return new TriggerCooldownInteraction();
     }
 
+    /**
+     * @return {@code true} if a cooldown is configured (needs sync), or the superclass requires sync
+     */
     @Override
     public boolean needsRemoteSync() {
         return this.cooldown != null || super.needsRemoteSync();
     }
 
+    /**
+     * @return debug string including configured charge and clamp settings
+     */
     @Nonnull
     @Override
     public String toString() {

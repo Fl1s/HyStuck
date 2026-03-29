@@ -22,7 +22,6 @@ import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
-import org.hystuck.components.BlockHistoryComponent;
 import org.hystuck.components.PositionHistoryComponent;
 import org.hystuck.components.RewindStateComponent;
 
@@ -31,25 +30,67 @@ import javax.annotation.Nullable;
 import java.util.List;
 import java.util.logging.Level;
 
+/**
+ * Starts a rewind: validates history, builds a path into {@link org.hystuck.components.RewindStateComponent},
+ * enables flight for players during playback, and applies the Rewind VFX/sound when possible.
+ */
 public final class RewindService {
     private RewindService() {
     }
 
+    /**
+     * Queues rewind state on the entity using a direct {@link Store} (no deferred command buffer).
+     * Does not clamp duration to available history.
+     *
+     * @param ref     entity to rewind
+     * @param store   component store for {@code ref}
+     * @param world   world providing the current tick
+     * @param seconds how far back to rewind in seconds
+     * @return outcome; on success {@link RewindResult.Success} holds the applied seconds
+     */
     @Nonnull
     public static RewindResult triggerRewind(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store, @Nonnull World world, float seconds) {
         return triggerRewindInternal(ref, store, null, world, seconds, false, 1.0F);
     }
 
+    /**
+     * Queues rewind via a {@link CommandBuffer} so the rewind component is applied with other deferred changes.
+     * Playback speed is normal ({@code 1.0}).
+     *
+     * @param ref               entity to rewind
+     * @param commandBuffer     buffer used both as accessor and for {@code addComponent}
+     * @param world             world providing the current tick
+     * @param seconds           requested rewind duration in seconds
+     * @param clampToAvailable  if true and history is shorter than requested, rewinds by the available span when possible
+     * @return outcome
+     */
     @Nonnull
     public static RewindResult triggerRewind(@Nonnull Ref<EntityStore> ref, @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull World world, float seconds, boolean clampToAvailable) {
         return triggerRewindInternal(ref, commandBuffer, commandBuffer, world, seconds, clampToAvailable, 1.0F);
     }
 
+    /**
+     * Queues rewind via a {@link CommandBuffer} with optional clamping and playback speed scaling.
+     *
+     * @param ref               entity to rewind
+     * @param commandBuffer     buffer used both as accessor and for {@code addComponent}
+     * @param world             world providing the current tick
+     * @param seconds           requested rewind duration in seconds
+     * @param clampToAvailable  if true, may shorten duration to stored history
+     * @param playbackSpeed     values {@code > 1} play the path faster (larger tick steps per world tick)
+     * @return outcome
+     */
     @Nonnull
     public static RewindResult triggerRewind(@Nonnull Ref<EntityStore> ref, @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull World world, float seconds, boolean clampToAvailable, float playbackSpeed) {
         return triggerRewindInternal(ref, commandBuffer, commandBuffer, world, seconds, clampToAvailable, playbackSpeed);
     }
 
+    /**
+     * Shared implementation: attaches {@link RewindStateComponent}, enables flight for players when applicable,
+     * and applies rewind feedback.
+     *
+     * @param commandBuffer when non-null, rewind is added through the buffer and {@link RewindTracker#increment()} runs
+     */
     @Nonnull
     private static RewindResult triggerRewindInternal(@Nonnull Ref<EntityStore> ref, @Nonnull ComponentAccessor<EntityStore> accessor, @Nullable CommandBuffer<EntityStore> commandBuffer, @Nonnull World world, float seconds, boolean clampToAvailable, float playbackSpeed) {
         if (seconds <= 0.0F) {
@@ -112,6 +153,11 @@ public final class RewindService {
         }
     }
 
+    /**
+     * Refreshes the {@code Rewind} entity effect and plays the rewind SFX to the player when present.
+     *
+     * @param duration logical rewind duration passed to the effect
+     */
     private static void applyRewindEffect(@Nonnull Ref<EntityStore> ref, @Nonnull ComponentAccessor<EntityStore> accessor, @Nullable PlayerRef playerRef, float duration) {
         EffectControllerComponent effectController = accessor.getComponent(ref, EffectControllerComponent.getComponentType());
         if (effectController == null) {
@@ -123,14 +169,8 @@ public final class RewindService {
             if (rewindEffect == null) {
                 HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] Rewind effect asset not found");
             } else {
-                int existingEffectIndex = assetMap.getIndex("Rewind");
-                if (existingEffectIndex >= 0 && effectController != null) {
-                    effectController.removeEffect(ref, existingEffectIndex, accessor);
-                }
-
-                if (accessor instanceof Store var10000) {
-                } else {
-                    ((CommandBuffer) accessor).getStore();
+                if (effectIndex >= 0) {
+                    effectController.removeEffect(ref, effectIndex, accessor);
                 }
 
                 effectController.addEffect(ref, effectIndex, rewindEffect, duration, OverlapBehavior.OVERWRITE, accessor);
@@ -142,59 +182,60 @@ public final class RewindService {
         }
     }
 
-    public static void rewindBlocks(@Nonnull Ref<EntityStore> playerRef,
-                                    @Nonnull ComponentAccessor<EntityStore> accessor,
-                                    @Nonnull World world,
-                                    float seconds) {
-        BlockHistoryComponent blockHistory = accessor.getComponent(
-                playerRef, BlockHistoryComponent.getComponentType());
-        if (blockHistory == null) return;
-
-        long currentTick = world.getTick();
-        List<BlockHistoryComponent.BlockChange> changes =
-                blockHistory.getChangesInRange(seconds, currentTick);
-
-        for (int i = changes.size() - 1; i >= 0; i--) {
-            BlockHistoryComponent.BlockChange change = changes.get(i);
-            world.setBlock(change.x(), change.y(), change.z(), change.blockTypeBefore());
-        }
-
-        blockHistory.clearHistory();
-    }
-
+    /**
+     * Maps a {@link RewindResult} to a short player-facing or log-friendly message.
+     *
+     * @param result outcome of {@link #triggerRewind}
+     * @return human-readable description
+     */
     @Nonnull
     public static String getErrorMessage(@Nonnull RewindResult result) {
-        String var10000;
-        switch (result) {
+        return switch (result) {
             case RewindResult.Success s ->
-                    var10000 = "Rewinding " + String.format("%.1f", s.rewindSeconds()) + " seconds...";
-            case RewindResult.AlreadyRewinding ignored -> var10000 = "Already rewinding!";
-            case RewindResult.NoHistory ignored -> var10000 = "No position history available.";
+                    "Rewinding " + String.format("%.1f", s.rewindSeconds()) + " seconds...";
+            case RewindResult.AlreadyRewinding ignored -> "Already rewinding!";
+            case RewindResult.NoHistory ignored -> "No position history available.";
             case RewindResult.InsufficientHistory ih ->
-                    var10000 = String.format("Not enough history. Have %.1fs, need %.1fs.", ih.availableSeconds(), ih.requestedSeconds());
-            case RewindResult.InvalidDuration ignored -> var10000 = "Rewind time must be positive.";
-            case RewindResult.PathCalculationFailed ignored -> var10000 = "Could not calculate rewind path.";
-        }
-
-        return var10000;
+                    String.format("Not enough history. Have %.1fs, need %.1fs.", ih.availableSeconds(), ih.requestedSeconds());
+            case RewindResult.InvalidDuration ignored -> "Rewind time must be positive.";
+            case RewindResult.PathCalculationFailed ignored -> "Could not calculate rewind path.";
+        };
     }
 
+    /**
+     * Outcome of {@link #triggerRewind}; used for logging and UX strings via {@link #getErrorMessage(RewindResult)}.
+     */
     public sealed interface RewindResult {
+        /**
+         * Rewind state was attached; value is the applied duration in seconds (may be clamped).
+         *
+         * @param rewindSeconds applied rewind duration in seconds
+         */
         record Success(float rewindSeconds) implements RewindResult {
         }
 
+        /** Entity already has a {@link org.hystuck.components.RewindStateComponent}. */
         record AlreadyRewinding() implements RewindResult {
         }
 
+        /** Missing {@link org.hystuck.components.PositionHistoryComponent}. */
         record NoHistory() implements RewindResult {
         }
 
+        /**
+         * History span is shorter than requested (and clamping did not apply).
+         *
+         * @param availableSeconds seconds of history actually stored
+         * @param requestedSeconds seconds the caller asked for
+         */
         record InsufficientHistory(float availableSeconds, float requestedSeconds) implements RewindResult {
         }
 
+        /** Requested seconds {@code <= 0}. */
         record InvalidDuration() implements RewindResult {
         }
 
+        /** Path builder returned empty (should be rare if history exists). */
         record PathCalculationFailed() implements RewindResult {
         }
     }

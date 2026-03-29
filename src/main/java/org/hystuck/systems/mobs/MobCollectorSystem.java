@@ -9,14 +9,24 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.PositionHistoryComponent;
-import org.hystuck.systems.buffers.MobBuffer;
+import org.hystuck.systems.buffers.SpatialTickBuffer;
 
 import javax.annotation.Nonnull;
 
+/**
+ * Pushes non-player mob positions into {@link org.hystuck.systems.buffers.SpatialTickBuffer} (mobs channel).
+ */
 public class MobCollectorSystem extends EntityTickingSystem<EntityStore> {
+
+    /** Creates the system (registered by the plugin). */
+    public MobCollectorSystem() {
+    }
 
     private Query<EntityStore> query;
 
+    /**
+     * @return non-player entities with transform and position history (mob channel sources)
+     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
@@ -29,11 +39,23 @@ public class MobCollectorSystem extends EntityTickingSystem<EntityStore> {
         return query;
     }
 
+    /**
+     * @return {@code false} (runs single-threaded)
+     */
     @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {
         return false;
     }
 
+    /**
+     * Registers mob positions in {@link SpatialTickBuffer} (skips players).
+     *
+     * @param dt    delta seconds
+     * @param index entity index in the chunk
+     * @param chunk archetype chunk
+     * @param store entity store
+     * @param cb    command buffer
+     */
     @Override
     public void tick(float dt, int index,
                      @Nonnull ArchetypeChunk<EntityStore> chunk,
@@ -46,9 +68,9 @@ public class MobCollectorSystem extends EntityTickingSystem<EntityStore> {
         if (transform == null) return;
 
         long currentTick = store.getExternalData().getWorld().getTick();
-        MobBuffer.resetIfNeeded(currentTick);
+        SpatialTickBuffer.resetIfNeeded(currentTick);
 
-        MobBuffer.add(
+        SpatialTickBuffer.addMob(
                 chunk.getReferenceTo(index),
                 transform.getPosition().clone());
     }
