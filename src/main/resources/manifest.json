@@ -1,7 +1,7 @@
 {
     "Group": "HyStuck",
     "Name": "Timetables",
-    "Version": "v0.4",
+    "Version": "v0.7",
     "Description": "Timetables for time travelling",
     "Authors": [
         {
@@ -20,6 +20,6 @@
     "IncludesAssetPack": true,
     "Dependencies": {},
     "OptionalDependencies": {},
-    "ServerVersion": "Latest",
+    "ServerVersion": "*",
     "Main": "org.hystuck.HyStuck"
 }
