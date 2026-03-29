@@ -1,4 +1,4 @@
-package org.hystuck.systems;
+package org.hystuck.systems.clones;
 
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;

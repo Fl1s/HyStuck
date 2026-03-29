@@ -11,15 +11,24 @@ import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.*;
 import org.hystuck.interactions.RewindExecuteInteraction;
-import org.hystuck.systems.*;
+import org.hystuck.systems.clones.CloneCollectorSystem;
+import org.hystuck.systems.clones.CloneSystem;
+import org.hystuck.systems.clones.CloneTargetingSystem;
+import org.hystuck.systems.mobs.MobCollectorSystem;
+import org.hystuck.systems.mobs.MobTargetingSystem;
+import org.hystuck.systems.players.PlayerCollectorSystem;
+import org.hystuck.systems.players.PlayerRecordingSystem;
+import org.hystuck.systems.players.PlayerTargetingSystem;
+import org.hystuck.systems.utils.PositionHistorySystem;
+import org.hystuck.systems.utils.PositionInitSystem;
+import org.hystuck.systems.utils.RewindCompletionSystem;
+import org.hystuck.systems.utils.RewindSystem;
 
 import javax.annotation.Nonnull;
 import java.util.logging.Level;
 
 public class HyStuck extends JavaPlugin {
-    public static final boolean DEBUG = false;
     private static HyStuck instance;
-
     private final int positionSampleIntervalTicks = 1;
     private final int maxHistorySeconds = 600;
     private final int joinTick = 0;
@@ -88,17 +97,17 @@ public class HyStuck extends JavaPlugin {
 
         getEntityStoreRegistry().registerSystem(new PositionInitSystem());
         getEntityStoreRegistry().registerSystem(new PositionHistorySystem());
+        getEntityStoreRegistry().registerSystem(new PlayerRecordingSystem());
+        getEntityStoreRegistry().registerSystem(new RewindCompletionSystem());
+        getEntityStoreRegistry().registerSystem(new RewindSystem());
+        getEntityStoreRegistry().registerSystem(new CloneSystem());
+
         getEntityStoreRegistry().registerSystem(new MobCollectorSystem());
         getEntityStoreRegistry().registerSystem(new MobTargetingSystem());
         getEntityStoreRegistry().registerSystem(new PlayerCollectorSystem());
         getEntityStoreRegistry().registerSystem(new PlayerTargetingSystem());
         getEntityStoreRegistry().registerSystem(new CloneCollectorSystem());
         getEntityStoreRegistry().registerSystem(new CloneTargetingSystem());
-        getEntityStoreRegistry().registerSystem(new RewindCompletionSystem());
-        getEntityStoreRegistry().registerSystem(new RewindSystem());
-
-        getEntityStoreRegistry().registerSystem(new PlayerRecordingSystem());
-        getEntityStoreRegistry().registerSystem(new CloneSystem());
 
         getEventRegistry().registerGlobal(PlayerReadyEvent.class, this::onPlayerReady);
 

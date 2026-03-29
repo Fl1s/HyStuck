@@ -20,6 +20,6 @@
     "IncludesAssetPack": true,
     "Dependencies": {},
     "OptionalDependencies": {},
-    "ServerVersion": "*",
+    "ServerVersion": "Latest",
     "Main": "org.hystuck.HyStuck"
 }

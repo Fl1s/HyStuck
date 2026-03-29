@@ -1,8 +1,8 @@
-package org.hystuck.systems;
+package org.hystuck.systems.mobs;
+
 
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
-import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
@@ -10,12 +10,12 @@ import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import org.hystuck.components.NearbyPlayerComponent;
-import org.hystuck.systems.buffers.PlayerBuffer;
+import org.hystuck.components.NearbyMobComponent;
+import org.hystuck.systems.buffers.MobBuffer;
 
 import javax.annotation.Nonnull;
 
-public class PlayerTargetingSystem extends EntityTickingSystem<EntityStore> {
+public class MobTargetingSystem extends EntityTickingSystem<EntityStore> {
 
     public static final float CHUNK_RADIUS = 16.0F;
     private static final float CHUNK_RADIUS_SQ = CHUNK_RADIUS * CHUNK_RADIUS;
@@ -29,14 +29,14 @@ public class PlayerTargetingSystem extends EntityTickingSystem<EntityStore> {
             query = Query.and(
                     TransformComponent.getComponentType(),
                     PlayerRef.getComponentType(),
-                    NearbyPlayerComponent.getComponentType()
+                    NearbyMobComponent.getComponentType()
             );
         }
         return query;
     }
 
     @Override
-    public boolean isParallel(int a, int b) {
+    public boolean isParallel(int archetypeChunkSize, int taskCount) {
         return false;
     }
 
@@ -47,20 +47,18 @@ public class PlayerTargetingSystem extends EntityTickingSystem<EntityStore> {
                      @Nonnull CommandBuffer<EntityStore> cb) {
 
         TransformComponent transform = chunk.getComponent(index, TransformComponent.getComponentType());
-        NearbyPlayerComponent target = chunk.getComponent(index, NearbyPlayerComponent.getComponentType());
+        NearbyMobComponent target = chunk.getComponent(index, NearbyMobComponent.getComponentType());
         if (transform == null || target == null) return;
 
-        Ref<EntityStore> self = chunk.getReferenceTo(index);
-        Vector3d myPos = transform.getPosition();
-        target.clear();
+        Vector3d playerPos = transform.getPosition();
+        target.clearMobs();
 
-        for (PlayerBuffer.PlayerEntry entry : PlayerBuffer.getPlayers()) {
-            if (entry.ref().equals(self)) continue;
-            float dx = (float) (entry.position().getX() - myPos.getX());
-            float dy = (float) (entry.position().getY() - myPos.getY());
-            float dz = (float) (entry.position().getZ() - myPos.getZ());
+        for (MobBuffer.MobEntry mob : MobBuffer.getMobs()) {
+            float dx = (float) (mob.position().getX() - playerPos.getX());
+            float dy = (float) (mob.position().getY() - playerPos.getY());
+            float dz = (float) (mob.position().getZ() - playerPos.getZ());
             if (dx * dx + dy * dy + dz * dz <= CHUNK_RADIUS_SQ) {
-                target.add(entry.ref());
+                target.addMob(mob.ref());
             }
         }
     }

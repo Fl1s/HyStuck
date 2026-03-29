@@ -144,6 +144,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
         NearbyPlayerComponent nearbyPlayers = cb.getComponent(playerRef, NearbyPlayerComponent.getComponentType());
         if (nearbyPlayers != null) {
             for (Ref<EntityStore> otherPlayerRef : nearbyPlayers.getPlayers()) {
+                if (!alreadyQueued.add(otherPlayerRef)) continue;
                 RewindService.RewindResult result = RewindService.triggerRewind(
                         otherPlayerRef, cb, world, rewindSeconds, this.clampToAvailable, this.playbackSpeed);
                 if (result instanceof RewindService.RewindResult.Success) {

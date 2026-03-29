@@ -1,4 +1,4 @@
-package org.hystuck.systems;
+package org.hystuck.systems.clones;
 
 import com.hypixel.hytale.component.*;
 import com.hypixel.hytale.component.query.Query;

@@ -1,4 +1,4 @@
-package org.hystuck.systems;
+package org.hystuck.systems.mobs;
 
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
@@ -9,11 +9,11 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.PositionHistoryComponent;
-import org.hystuck.systems.buffers.PlayerBuffer;
+import org.hystuck.systems.buffers.MobBuffer;
 
 import javax.annotation.Nonnull;
 
-public class PlayerCollectorSystem extends EntityTickingSystem<EntityStore> {
+public class MobCollectorSystem extends EntityTickingSystem<EntityStore> {
 
     private Query<EntityStore> query;
 
@@ -23,7 +23,6 @@ public class PlayerCollectorSystem extends EntityTickingSystem<EntityStore> {
         if (query == null) {
             query = Query.and(
                     TransformComponent.getComponentType(),
-                    PlayerRef.getComponentType(),
                     PositionHistoryComponent.getComponentType()
             );
         }
@@ -31,7 +30,7 @@ public class PlayerCollectorSystem extends EntityTickingSystem<EntityStore> {
     }
 
     @Override
-    public boolean isParallel(int a, int b) {
+    public boolean isParallel(int archetypeChunkSize, int taskCount) {
         return false;
     }
 
@@ -41,11 +40,16 @@ public class PlayerCollectorSystem extends EntityTickingSystem<EntityStore> {
                      @Nonnull Store<EntityStore> store,
                      @Nonnull CommandBuffer<EntityStore> cb) {
 
+        if (chunk.getComponent(index, PlayerRef.getComponentType()) != null) return;
+
         TransformComponent transform = chunk.getComponent(index, TransformComponent.getComponentType());
         if (transform == null) return;
 
         long currentTick = store.getExternalData().getWorld().getTick();
-        PlayerBuffer.resetIfNeeded(currentTick);
-        PlayerBuffer.add(chunk.getReferenceTo(index), transform.getPosition().clone());
+        MobBuffer.resetIfNeeded(currentTick);
+
+        MobBuffer.add(
+                chunk.getReferenceTo(index),
+                transform.getPosition().clone());
     }
 }
