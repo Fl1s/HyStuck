@@ -9,7 +9,7 @@ import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.math.vector.Vector3f;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
-import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
@@ -18,6 +18,7 @@ import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsModule;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import org.hystuck.components.InventorySnapshot;
 import org.hystuck.components.PlayerRecordingComponent;
 import org.hystuck.components.RewindStateComponent;
 
@@ -44,6 +45,7 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
             query = Query.and(
                     PlayerRecordingComponent.getComponentType(),
                     PlayerRef.getComponentType(),
+                    Player.getComponentType(),
                     TransformComponent.getComponentType(),
                     HeadRotation.getComponentType()
             );
@@ -77,6 +79,7 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
         if (chunk.getComponent(index, RewindStateComponent.getComponentType()) != null) return;
 
         PlayerRecordingComponent recording = chunk.getComponent(index, PlayerRecordingComponent.getComponentType());
+        Player player = chunk.getComponent(index, Player.getComponentType());
         TransformComponent transform = chunk.getComponent(index, TransformComponent.getComponentType());
         HeadRotation headRotation = chunk.getComponent(index, HeadRotation.getComponentType());
         if (recording == null || transform == null || headRotation == null) return;
@@ -89,6 +92,7 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
 
         MovementStatesComponent movComp = chunk.getComponent(index, MovementStatesComponent.getComponentType());
         boolean onGround = true;
+        boolean running = false;
         boolean inFluid = false;
         boolean sprinting = false;
         boolean crouching = false;
@@ -118,6 +122,7 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
         if (movComp != null) {
             MovementStates states = movComp.getMovementStates();
             onGround = states.onGround;
+            running = states.running;
             inFluid = states.inFluid;
             sprinting = states.sprinting;
             crouching = states.crouching;
@@ -126,13 +131,16 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
             jumping = states.jumping;
         }
 
-        ItemStack heldItem = null;
+        InventorySnapshot inventory = player != null
+                ? InventorySnapshot.capture(player)
+                : InventorySnapshot.empty();
 
         recording.maybeSample(
                 worldTick,
                 position,
                 rotation,
                 headRot,
+                running,
                 onGround,
                 inFluid,
                 sprinting,
@@ -143,8 +151,8 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
                 maxHealth,
                 stamina,
                 maxStamina,
-                heldItem,
-                jumping
+                jumping,
+                inventory
         );
     }
 }

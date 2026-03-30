@@ -73,6 +73,7 @@ public class CloneComponent implements Component<EntityStore> {
         }
 
         int index = (int) (playbackTime / secondsPerSample);
+        if (index >= frames.size()) index = frames.size() - 1;
 
         if (index != lastIndex) {
             lastIndex = index;
@@ -91,6 +92,17 @@ public class CloneComponent implements Component<EntityStore> {
         lastPlaybackTime = playbackTime;
         lastIndex = -1;
         playbackTime = 0;
+    }
+
+    public PlayerRecordingComponent.Frame getLastFrame() {
+        return frames.getLast();
+    }
+    public PlayerRecordingComponent.Frame getCurrentFrame(){
+        return frames.get((int) (playbackTime / secondsPerSample));
+    }
+
+    public void setLastFrame(PlayerRecordingComponent.Frame lastFrame) {
+        frames.set(frames.size() - 1, lastFrame);
     }
 
     /**

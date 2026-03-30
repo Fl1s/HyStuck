@@ -8,41 +8,29 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import org.hystuck.components.RewindPendingComponent;
 import org.hystuck.components.RewindStateComponent;
-import org.hystuck.service.BlockRollbackService;
 import org.hystuck.service.CloneService;
 import org.hystuck.service.RewindTracker;
 
 import javax.annotation.Nonnull;
 
-/**
- * When {@link org.hystuck.service.RewindTracker#allComplete()} and the entity has {@link org.hystuck.components.RewindPendingComponent},
- * spawns the paradox clone via {@link org.hystuck.service.CloneService} and removes the pending marker.
- */
 public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
-
-    /** Creates the system (registered by the plugin). */
-    public RewindCompletionSystem() {
-    }
 
     private Query<EntityStore> query;
 
-    /**
-     * @return entities that carry {@link RewindPendingComponent}
-     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
         if (query == null) {
-            query = Query.and(RewindPendingComponent.getComponentType());
+            query = Query.and(
+                    RewindPendingComponent.getComponentType()
+            );
         }
         return query;
     }
 
-    /**
-     * @return {@code false} (runs single-threaded)
-     */
     @Override
     public boolean isParallel(int a, int b) {
         return false;
@@ -75,9 +63,6 @@ public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
         World world = store.getExternalData().getWorld();
 
         CloneService.spawnClone(ref, cb, world, pending.getRewindSeconds());
-
-        BlockRollbackService.applyRollbackForRewind(
-                ref, store, world, pending.getRewindSeconds());
 
         cb.removeComponent(ref, RewindPendingComponent.getComponentType());
     }

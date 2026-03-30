@@ -2,6 +2,7 @@ package org.hystuck.util;
 
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
+import com.hypixel.hytale.server.core.universe.world.World;
 
 import javax.annotation.Nonnull;
 
@@ -37,6 +38,20 @@ public final class EntityStatUtil {
             if (Math.abs(diff) > EPS) {
                 statMap.addStatValue(staminaIndex, diff);
             }
+        }
+    }
+
+    /**
+     * Sets current health and stamina to exact values (e.g. clone spawn aligned with first playback frame).
+     */
+    public static void setHealthStaminaAbsolute(@Nonnull EntityStatMap statMap, float health, float stamina) {
+        int healthIndex = DefaultEntityStatTypes.getHealth();
+        if (statMap.get(healthIndex) != null) {
+            statMap.setStatValue(healthIndex, health);
+        }
+        int staminaIndex = DefaultEntityStatTypes.getStamina();
+        if (statMap.get(staminaIndex) != null) {
+            statMap.setStatValue(staminaIndex, stamina);
         }
     }
 }

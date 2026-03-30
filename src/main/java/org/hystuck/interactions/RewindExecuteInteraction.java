@@ -212,7 +212,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
                 new RewindPendingComponent(rewindSeconds));
 
         HyStuck.get().getLogger().at(Level.INFO).log(
-                "[RewindExecuteInteraction] Player rewinded for %.1fs + clone spawned", rewindSeconds);
+                "[RewindExecuteInteraction] Player rewinded for %.1fs", rewindSeconds);
 
         consumeItemCost(context, cb, playerRef);
 

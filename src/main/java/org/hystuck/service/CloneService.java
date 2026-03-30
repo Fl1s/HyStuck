@@ -6,19 +6,27 @@ import com.hypixel.hytale.component.Holder;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.math.vector.Vector3f;
+import com.hypixel.hytale.server.npc.NPCPlugin;
+import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.*;
 import com.hypixel.hytale.server.core.modules.entity.player.PlayerSkinComponent;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsModule;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.role.Role;
+import com.hypixel.hytale.server.npc.systems.NPCDeathSystems;
 import org.hystuck.GameConstants;
 import org.hystuck.HyStuck;
 import org.hystuck.components.CloneComponent;
 import org.hystuck.components.PlayerRecordingComponent;
+import org.hystuck.util.CloneInventoryUtil;
+import org.hystuck.util.EntityStatUtil;
 
 import javax.annotation.Nonnull;
 import java.util.List;
@@ -90,8 +98,9 @@ public final class CloneService {
 
         ModelComponent playerModel = cb.getComponent(playerRef, ModelComponent.getComponentType());
 
-        Ref<EntityStore> cloneRef = spawnCloneEntity(cb, spawnPos, spawnRot, headRot, playerModel, cloneComponent, playerRef);
-        if (cloneRef == null) {
+        PlayerRecordingComponent.Frame firstFrame = frames.getFirst();
+        if (spawnCloneEntity(cb, spawnPos, spawnRot, headRot, playerModel, cloneComponent,
+                playerRef, firstFrame, world) == null) {
             HyStuck.get().getLogger().at(Level.WARNING).log("[ParadoxClone] Failed to spawn clone entity");
             return new SpawnResult.SpawnFailed();
         }
@@ -114,7 +123,9 @@ public final class CloneService {
                                                      @Nonnull Vector3f headRotation,
                                                      ModelComponent playerModel,
                                                      CloneComponent cloneComponent,
-                                                     @Nonnull Ref<EntityStore> playerRef) {
+                                                     @Nonnull Ref<EntityStore> playerRef,
+                                                     @Nonnull PlayerRecordingComponent.Frame firstFrame,
+                                                     @Nonnull World world) {
 
         Holder<EntityStore> holder = EntityStore.REGISTRY.newHolder();
 
@@ -123,6 +134,26 @@ public final class CloneService {
                 new TransformComponent(position.clone(), rotation.clone()));
         holder.addComponent(HeadRotation.getComponentType()
                 , new HeadRotation(headRotation.clone()));
+        holder.addComponent(EffectControllerComponent.getComponentType(),
+                new EffectControllerComponent());
+        holder.addComponent(MovementStatesComponent.getComponentType(),
+                new MovementStatesComponent());
+        holder.addComponent(CloneComponent.getComponentType(),
+                cloneComponent);
+        holder.addComponent(NetworkId.getComponentType(),
+                new NetworkId(cb.getExternalData().takeNextNetworkId()));
+
+        CloneInventoryUtil.addInventoryToHolder(holder, firstFrame.inventory());
+
+        holder.ensureComponent(UUIDComponent.getComponentType());
+
+
+        NPCEntity npc = new NPCEntity();
+        npc.setRoleName("Test_Beacon_Player");
+
+        if (NPCEntity.getComponentType() != null) {
+            holder.addComponent(NPCEntity.getComponentType(), npc);
+        }
 
         if (playerModel != null) {
             holder.addComponent(ModelComponent.getComponentType(),
@@ -136,7 +167,6 @@ public final class CloneService {
             holder.addComponent(Velocity.getComponentType(), new Velocity());
         }
 
-
         PlayerSkinComponent playerSkin = cb.getComponent(playerRef,
                 PlayerSkinComponent.getComponentType());
         if (playerSkin != null) {
@@ -144,16 +174,15 @@ public final class CloneService {
                     (PlayerSkinComponent) playerSkin.clone());
         }
 
-        holder.addComponent(EffectControllerComponent.getComponentType(),
-                new EffectControllerComponent());
-        holder.addComponent(MovementStatesComponent.getComponentType(),
-                new MovementStatesComponent());
-        holder.addComponent(CloneComponent.getComponentType(),
-                cloneComponent);
-        holder.addComponent(NetworkId.getComponentType(),
-                new NetworkId(cb.getExternalData().takeNextNetworkId()));
+        EntityStatMap playerStatMap = cb.getComponent(playerRef,
+                EntityStatsModule.get().getEntityStatMapComponentType());
+        if (playerStatMap != null) {
+            EntityStatMap cloneStats = playerStatMap.clone();
+            EntityStatUtil.setHealthStaminaAbsolute(cloneStats, firstFrame.health(), firstFrame.stamina());
+            holder.addComponent(EntityStatsModule.get().getEntityStatMapComponentType(), cloneStats);
+        }
 
-        holder.ensureComponent(UUIDComponent.getComponentType());
+        HyStuck.get().getLogger().at(Level.WARNING).log("[ParadoxClone] SpawnCloneEntity works!");
         return cb.addEntity(holder, AddReason.SPAWN);
     }
 
@@ -169,7 +198,9 @@ public final class CloneService {
         record Success(float durationSeconds) implements SpawnResult {
         }
 
-        /** No recording or no extractable frames for the requested window. */
+        /**
+         * No recording or no extractable frames for the requested window.
+         */
         record NoHistory() implements SpawnResult {
         }
 
@@ -182,7 +213,9 @@ public final class CloneService {
         record InsufficientHistory(float available, float requested) implements SpawnResult {
         }
 
-        /** Holder build or required components missing. */
+        /**
+         * Holder build or required components missing.
+         */
         record SpawnFailed() implements SpawnResult {
         }
     }

@@ -75,8 +75,8 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
      * @param maxHealth    max health
      * @param stamina      stamina
      * @param maxStamina   max stamina
-     * @param heldItem     held item (may be null)
      * @param jumping      jumping
+     * @param inventory    inventory snapshot for this sample
      * @return {@code true} if a frame was recorded this call
      */
     public boolean maybeSample(long currentTick,
@@ -84,6 +84,7 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
                                @Nonnull Vector3f rotation,
                                @Nonnull Vector3f headRotation,
                                boolean onGround,
+                               boolean running,
                                boolean inFluid,
                                boolean sprinting,
                                boolean crouching,
@@ -93,8 +94,8 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
                                float maxHealth,
                                float stamina,
                                float maxStamina,
-                               ItemStack heldItem,
-                               boolean jumping
+                               boolean jumping,
+                               @Nonnull InventorySnapshot inventory
     ) {
         if (lastSampleTick >= 0 && currentTick - lastSampleTick < sampleIntervalTicks) {
             return false;
@@ -107,6 +108,7 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
                 rotation.clone(),
                 headRotation.clone(),
                 onGround,
+                running,
                 inFluid,
                 sprinting,
                 crouching,
@@ -117,8 +119,8 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
                 maxHealth,
                 stamina,
                 maxStamina,
-                heldItem,
-                currentTick
+                currentTick,
+                inventory
         ));
         lastSampleTick = currentTick;
         return true;
@@ -206,14 +208,15 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
      * @param maxHealth    max health
      * @param stamina      stamina
      * @param maxStamina   max stamina
-     * @param heldItem     main-hand item (nullable)
      * @param tickNumber   server tick when sampled
+     * @param inventory    copied inventory snapshot for clone playback
      */
     public record Frame(
             Vector3d position,
             Vector3f rotation,
             Vector3f headRotation,
             boolean onGround,
+            boolean isRunning,
             boolean inFluid,
             boolean isSprinting,
             boolean isCrouching,
@@ -224,8 +227,8 @@ public class PlayerRecordingComponent implements Component<EntityStore> {
             float maxHealth,
             float stamina,
             float maxStamina,
-            @Nullable ItemStack heldItem,
-            long tickNumber
+            long tickNumber,
+            @Nonnull InventorySnapshot inventory
     ) {
     }
 }

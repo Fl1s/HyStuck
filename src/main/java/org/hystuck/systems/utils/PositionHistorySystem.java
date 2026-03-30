@@ -42,7 +42,8 @@ public class PositionHistorySystem extends EntityTickingSystem<EntityStore> {
         if (this.query == null) {
             this.query = Query.and(
                     PositionHistoryComponent.getComponentType(),
-                    TransformComponent.getComponentType()
+                    TransformComponent.getComponentType(),
+                    HeadRotation.getComponentType()
             );
         }
         return this.query;
