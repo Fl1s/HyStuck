@@ -9,13 +9,12 @@ import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.entities.NPCEntity;
-import org.hystuck.components.RewindPendingComponent;
-import org.hystuck.components.RewindStateComponent;
-import org.hystuck.components.RewindTrackerComponent;
+import org.hystuck.GameConstants;
+import org.hystuck.components.*;
 import org.hystuck.service.CloneService;
-import org.hystuck.service.RewindTracker;
 
 import javax.annotation.Nonnull;
+import java.util.List;
 
 public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
 
@@ -67,6 +66,30 @@ public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
         World world = store.getExternalData().getWorld();
 
         CloneService.spawnClone(ref, cb, world, pending.getRewindSeconds());
+
+        CloneTimelineBufferComponent timeline = store.getComponent(
+                ref, CloneTimelineBufferComponent.getComponentType());
+        if (timeline != null) {
+            long currentTick = world.getTick();
+            long rewindStartTick = currentTick - GameConstants.secondsToTicks(
+                    pending.getRewindSeconds());
+            List<CloneTimelineBufferComponent.TimelineEntry> historical =
+                    timeline.findOverlapping(rewindStartTick, currentTick);
+
+            for (CloneTimelineBufferComponent.TimelineEntry entry : historical) {
+                // Фильтруем кадры которые входят в текущее окно
+                List<PlayerRecordingComponent.Frame> filtered = entry.frames()
+                        .stream()
+                        .filter(f -> f.tickNumber() >= rewindStartTick
+                                && f.tickNumber() <= currentTick)
+                        .collect(java.util.stream.Collectors.toList());
+
+                if (filtered.isEmpty()) continue;
+
+                CloneService.spawnHistoricalClone(ref, cb, world,
+                        filtered, entry.sampleIntervalTicks());
+            }
+        }
 
         cb.removeComponent(ref, RewindPendingComponent.getComponentType());
     }

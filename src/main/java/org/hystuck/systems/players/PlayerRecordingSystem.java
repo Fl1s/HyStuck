@@ -92,6 +92,7 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
 
         MovementStatesComponent movComp = chunk.getComponent(index, MovementStatesComponent.getComponentType());
         boolean onGround = true;
+        boolean walking = false;
         boolean running = false;
         boolean inFluid = false;
         boolean sprinting = false;
@@ -122,6 +123,7 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
         if (movComp != null) {
             MovementStates states = movComp.getMovementStates();
             onGround = states.onGround;
+            walking = states.walking;
             running = states.running;
             inFluid = states.inFluid;
             sprinting = states.sprinting;
@@ -140,8 +142,9 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
                 position,
                 rotation,
                 headRot,
-                running,
                 onGround,
+                walking,
+                running,
                 inFluid,
                 sprinting,
                 crouching,

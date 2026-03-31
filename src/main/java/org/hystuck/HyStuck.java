@@ -43,6 +43,11 @@ public class HyStuck extends JavaPlugin {
     private ComponentType<EntityStore, CloneComponent> paradoxCloneComponentType;
     private ComponentType<EntityStore, RewindPendingComponent> rewindPendingComponentType;
     private ComponentType<EntityStore, RewindTrackerComponent> rewindTrackerComponentType;
+    private ComponentType<EntityStore, CloneSpawnCounterComponent> cloneSpawnCounterComponentType;
+    private ComponentType<EntityStore, CloneTimelineBufferComponent> cloneTimelineBufferComponentType;
+    private ComponentType<EntityStore, CloneLineageComponent> cloneLineageComponentType;
+
+
     public HyStuck(@Nonnull JavaPluginInit init) {
         super(init);
     }
@@ -68,6 +73,18 @@ public class HyStuck extends JavaPlugin {
 
         rewindPendingComponentType = EntityStore.REGISTRY.registerComponent(
                 RewindPendingComponent.class,
+                () -> {
+                    throw new UnsupportedOperationException("Must be created with parameters");
+                });
+
+        cloneSpawnCounterComponentType = EntityStore.REGISTRY.registerComponent(
+                CloneSpawnCounterComponent.class, CloneSpawnCounterComponent::new
+        );
+        cloneTimelineBufferComponentType = EntityStore.REGISTRY.registerComponent(
+                CloneTimelineBufferComponent.class, CloneTimelineBufferComponent::new
+        );
+        cloneLineageComponentType = EntityStore.REGISTRY.registerComponent(
+                CloneLineageComponent.class,
                 () -> {
                     throw new UnsupportedOperationException("Must be created with parameters");
                 });
@@ -156,6 +173,19 @@ public class HyStuck extends JavaPlugin {
     public ComponentType<EntityStore, PositionHistoryComponent> getPositionHistoryComponentType() {
         return positionHistoryComponentType;
     }
+    @Nonnull
+    public ComponentType<EntityStore, CloneLineageComponent> getCloneLineageComponentType() {
+        return cloneLineageComponentType;
+    }
+    @Nonnull
+    public ComponentType<EntityStore, CloneTimelineBufferComponent> getCloneTimelineBufferComponentType() {
+        return cloneTimelineBufferComponentType;
+    }
+    @Nonnull
+    public ComponentType<EntityStore, CloneSpawnCounterComponent> getCloneSpawnCounterComponentType() {
+        return cloneSpawnCounterComponentType;
+    }
+
     @Nonnull
     public ComponentType<EntityStore, RewindTrackerComponent> getRewindTrackerComponentType() {
         return rewindTrackerComponentType;

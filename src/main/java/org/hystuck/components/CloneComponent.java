@@ -23,6 +23,13 @@ public class CloneComponent implements Component<EntityStore> {
     private float playbackTime = 0.0F;
     private float lastPlaybackTime = 0.0F;
     private int lastIndex = -1;
+    private boolean droppedItems = false;
+    @Nullable
+    private PlayerRecordingComponent.Frame previousFrame = null;
+
+    @Nullable
+    public PlayerRecordingComponent.Frame getPreviousFrame() { return previousFrame; }
+
 
     /**
      * Builds playback state from an ordered frame list and sampling interval.
@@ -76,6 +83,8 @@ public class CloneComponent implements Component<EntityStore> {
         if (index >= frames.size()) index = frames.size() - 1;
 
         if (index != lastIndex) {
+            previousFrame = lastIndex >= 0 && lastIndex < frames.size()
+                    ? frames.get(lastIndex) : null;
             lastIndex = index;
             return frames.get(index);
         }
@@ -93,6 +102,9 @@ public class CloneComponent implements Component<EntityStore> {
         lastIndex = -1;
         playbackTime = 0;
     }
+
+    public boolean hasDroppedItems() { return droppedItems; }
+    public void setDroppedItems(boolean v) { droppedItems = v; }
 
     public PlayerRecordingComponent.Frame getLastFrame() {
         return frames.getLast();
