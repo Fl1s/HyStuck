@@ -30,27 +30,19 @@ import org.hystuck.HyStuck;
 import org.hystuck.components.CloneComponent;
 import org.hystuck.components.PositionHistoryComponent;
 import org.hystuck.components.RewindStateComponent;
-import org.hystuck.service.RewindTracker;
+import org.hystuck.components.RewindTrackerComponent;
 import org.hystuck.util.EntityStatUtil;
 
 import javax.annotation.Nonnull;
 import java.util.logging.Level;
 
-/**
- * Drives {@link org.hystuck.components.RewindStateComponent}: teleports/interpolates, then restores velocity,
- * movement, stats, flight flags, and clears history when the rewind completes.
- */
 public class RewindSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system (registered by the plugin). */
     public RewindSystem() {
     }
 
     private Query<EntityStore> query;
 
-    /**
-     * @return entities with active {@link RewindStateComponent} and a transform
-     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
@@ -63,31 +55,19 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
         return this.query;
     }
 
-    /**
-     * @return {@code false} (runs single-threaded)
-     */
     @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {
         return false;
     }
 
-    /**
-     * Interpolates rewind playback each tick; on completion teleports to the destination, restores state,
-     * decrements {@link RewindTracker}, and clears history.
-     *
-     * @param dt    delta seconds
-     * @param index entity index in the chunk
-     * @param chunk archetype chunk
-     * @param store entity store
-     * @param cb    command buffer
-     */
     @Override
     public void tick(float dt, int index,
                      @Nonnull ArchetypeChunk<EntityStore> chunk,
                      @Nonnull Store<EntityStore> store,
                      @Nonnull CommandBuffer<EntityStore> cb) {
 
-        RewindStateComponent rewindState = chunk.getComponent(index, RewindStateComponent.getComponentType());
+        RewindStateComponent rewindState = chunk.getComponent(
+                index, RewindStateComponent.getComponentType());
         if (rewindState == null) return;
 
         Ref<EntityStore> entityRef = chunk.getReferenceTo(index);
@@ -103,18 +83,26 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
             applyStats(entityRef, store, dest.stats());
 
             cb.removeComponent(entityRef, RewindStateComponent.getComponentType());
-            RewindTracker.decrement();
+
+            // Декрементируем трекер владельца вместо статического RewindTracker
+            Ref<EntityStore> trackerOwner = rewindState.getTrackerOwner();
+            if (trackerOwner != null && trackerOwner.isValid()) {
+                RewindTrackerComponent tracker = store.getComponent(
+                        trackerOwner, RewindTrackerComponent.getComponentType());
+                if (tracker != null) tracker.decrement();
+            }
+
             restoreFlyingState(entityRef, store, rewindState);
             removeRewindEffect(entityRef, store);
 
-            CloneComponent cloneComp = cb.getComponent(entityRef,
-                    CloneComponent.getComponentType());
+            CloneComponent cloneComp = cb.getComponent(entityRef, CloneComponent.getComponentType());
             if (cloneComp != null) {
                 float seconds = rewindState.getTotalDurationSeconds();
                 cloneComp.rewind(seconds);
             }
 
-            PositionHistoryComponent history = cb.getComponent(entityRef, PositionHistoryComponent.getComponentType());
+            PositionHistoryComponent history = cb.getComponent(
+                    entityRef, PositionHistoryComponent.getComponentType());
             if (history != null) history.clearHistory();
 
         } else {
@@ -124,9 +112,6 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
         }
     }
 
-    /**
-     * Queues a teleport for the entity and syncs head rotation.
-     */
     private void teleportEntity(@Nonnull Ref<EntityStore> ref, @Nonnull World world,
                                 @Nonnull Vector3d position, @Nonnull Vector3f rotation,
                                 @Nonnull CommandBuffer<EntityStore> cb) {
@@ -136,9 +121,6 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
         if (head != null) head.teleportRotation(rotation);
     }
 
-    /**
-     * Copies velocity from the rewind destination sample onto the {@link Velocity} component.
-     */
     private void restoreVelocity(@Nonnull Ref<EntityStore> ref,
                                  @Nonnull Store<EntityStore> store,
                                  @Nonnull PositionHistoryComponent.TimestampedPosition dest) {
@@ -148,16 +130,13 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
         }
     }
 
-    /**
-     * Writes movement flags from the history snapshot into {@link MovementStatesComponent}.
-     */
     private void applyMovementStates(@Nonnull Ref<EntityStore> ref,
                                      @Nonnull Store<EntityStore> store,
                                      @Nonnull PositionHistoryComponent.MovementSnapshot movement) {
-        MovementStatesComponent comp = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        MovementStatesComponent comp = store.getComponent(
+                ref, MovementStatesComponent.getComponentType());
         if (comp == null) return;
         MovementStates states = comp.getMovementStates();
-
         states.onGround = movement.onGround();
         states.inFluid = movement.inFluid();
         states.sprinting = movement.isSprinting();
@@ -167,26 +146,23 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
         states.jumping = movement.isJumping();
     }
 
-    /**
-     * Applies health/stamina toward the interpolated stats snapshot.
-     */
     private void applyStats(@Nonnull Ref<EntityStore> ref,
                             @Nonnull Store<EntityStore> store,
                             @Nonnull PositionHistoryComponent.StatsSnapshot stats) {
-        EntityStatMap statMap = store.getComponent(ref, EntityStatsModule.get().getEntityStatMapComponentType());
-        if (statMap != null){
+        EntityStatMap statMap = store.getComponent(
+                ref, EntityStatsModule.get().getEntityStatMapComponentType());
+        if (statMap != null) {
             EntityStatUtil.applyHealthStaminaDelta(statMap, stats.health(), stats.stamina());
         }
     }
 
-    /**
-     * Restores pre-rewind flight capability and flying state for players and notifies the client.
-     */
     private void restoreFlyingState(@Nonnull Ref<EntityStore> ref,
                                     @Nonnull Store<EntityStore> store,
                                     @Nonnull RewindStateComponent rewindState) {
-        MovementManager movementManager = store.getComponent(ref, MovementManager.getComponentType());
-        MovementStatesComponent movementStatesComp = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        MovementManager movementManager = store.getComponent(
+                ref, MovementManager.getComponentType());
+        MovementStatesComponent movementStatesComp = store.getComponent(
+                ref, MovementStatesComponent.getComponentType());
         PlayerRef playerRef = store.getComponent(ref, PlayerRef.getComponentType());
         if (movementManager == null || movementStatesComp == null || playerRef == null) return;
         MovementSettings settings = movementManager.getSettings();
@@ -194,25 +170,28 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
         settings.canFly = rewindState.getOriginalCanFly();
         states.flying = rewindState.getOriginalFlying();
         playerRef.getPacketHandler().writeNoCache(new UpdateMovementSettings(settings));
-        playerRef.getPacketHandler().writeNoCache(new SetMovementStates(new SavedMovementStates(rewindState.getOriginalFlying())));
+        playerRef.getPacketHandler().writeNoCache(
+                new SetMovementStates(new SavedMovementStates(rewindState.getOriginalFlying())));
     }
 
-    /**
-     * Removes the Rewind VFX from {@link EffectControllerComponent} when playback ends.
-     */
-    private void removeRewindEffect(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store) {
-        EffectControllerComponent ec = store.getComponent(ref, EffectControllerComponent.getComponentType());
+    private void removeRewindEffect(@Nonnull Ref<EntityStore> ref,
+                                    @Nonnull Store<EntityStore> store) {
+        EffectControllerComponent ec = store.getComponent(
+                ref, EffectControllerComponent.getComponentType());
         if (ec == null) {
-            HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] removeRewindEffect: No EffectControllerComponent");
+            HyStuck.get().getLogger().at(Level.WARNING).log(
+                    "[Rewind] removeRewindEffect: No EffectControllerComponent");
             return;
         }
         int effectIndex = EntityEffect.getAssetMap().getIndex("Rewind");
         if (effectIndex >= 0) {
             ec.removeEffect(ref, effectIndex, store);
-            boolean stillInvulnerable = ec.getActiveEffects().values().stream().anyMatch(e -> e.isInvulnerable());
+            boolean stillInvulnerable = ec.getActiveEffects().values().stream()
+                    .anyMatch(e -> e.isInvulnerable());
             ec.setInvulnerable(stillInvulnerable);
         } else {
-            HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] Effect 'Rewind' not found");
+            HyStuck.get().getLogger().at(Level.WARNING).log(
+                    "[Rewind] Effect 'Rewind' not found");
         }
     }
 }

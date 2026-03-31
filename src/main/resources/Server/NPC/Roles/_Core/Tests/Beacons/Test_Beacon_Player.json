@@ -1,5 +1,16 @@
 {
-  "Type": "Abstract",
-
-  "NameTranslationKey": "server.npcRoles.Test_Beacon_Player.name"
+  "Type": "Generic",
+  "MotionController": {
+    "Type": "Walk"
+  },
+  "BodyMotion": {
+    "Type": "Nothing"
+  },
+  "HeadMotion": {
+    "Type": "Nothing"
+  },
+  "Instruction": {
+    "Type": "Nothing"
+  },
+  "PickupDropOnDeath": false
 }

@@ -24,6 +24,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
 import org.hystuck.components.PositionHistoryComponent;
 import org.hystuck.components.RewindStateComponent;
+import org.hystuck.components.RewindTrackerComponent;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -50,7 +51,7 @@ public final class RewindService {
      */
     @Nonnull
     public static RewindResult triggerRewind(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store, @Nonnull World world, float seconds) {
-        return triggerRewindInternal(ref, store, null, world, seconds, false, 1.0F);
+        return triggerRewindInternal(ref, store, null, world, seconds, false, 1.0F, null);
     }
 
     /**
@@ -66,7 +67,7 @@ public final class RewindService {
      */
     @Nonnull
     public static RewindResult triggerRewind(@Nonnull Ref<EntityStore> ref, @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull World world, float seconds, boolean clampToAvailable) {
-        return triggerRewindInternal(ref, commandBuffer, commandBuffer, world, seconds, clampToAvailable, 1.0F);
+        return triggerRewindInternal(ref, commandBuffer, commandBuffer, world, seconds, clampToAvailable, 1.0F, null);
     }
 
     /**
@@ -82,7 +83,18 @@ public final class RewindService {
      */
     @Nonnull
     public static RewindResult triggerRewind(@Nonnull Ref<EntityStore> ref, @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull World world, float seconds, boolean clampToAvailable, float playbackSpeed) {
-        return triggerRewindInternal(ref, commandBuffer, commandBuffer, world, seconds, clampToAvailable, playbackSpeed);
+        return triggerRewindInternal(ref, commandBuffer, commandBuffer, world, seconds, clampToAvailable, playbackSpeed, null);
+    }
+
+    @Nonnull
+    public static RewindResult triggerRewind(@Nonnull Ref<EntityStore> ref,
+                                             @Nonnull CommandBuffer<EntityStore> cb,
+                                             @Nonnull World world,
+                                             float seconds,
+                                             boolean clampToAvailable,
+                                             float playbackSpeed,
+                                             @Nonnull Ref<EntityStore> trackerOwner) {
+        return triggerRewindInternal(ref, cb, cb, world, seconds, clampToAvailable, playbackSpeed, trackerOwner);
     }
 
     /**
@@ -92,7 +104,7 @@ public final class RewindService {
      * @param commandBuffer when non-null, rewind is added through the buffer and {@link RewindTracker#increment()} runs
      */
     @Nonnull
-    private static RewindResult triggerRewindInternal(@Nonnull Ref<EntityStore> ref, @Nonnull ComponentAccessor<EntityStore> accessor, @Nullable CommandBuffer<EntityStore> commandBuffer, @Nonnull World world, float seconds, boolean clampToAvailable, float playbackSpeed) {
+    private static RewindResult triggerRewindInternal(@Nonnull Ref<EntityStore> ref, @Nonnull ComponentAccessor<EntityStore> accessor, @Nullable CommandBuffer<EntityStore> commandBuffer, @Nonnull World world, float seconds, boolean clampToAvailable, float playbackSpeed, @Nullable Ref<EntityStore> trackerOwner) {
         if (seconds <= 0.0F) {
             return new RewindResult.InvalidDuration();
         } else {
@@ -134,12 +146,14 @@ public final class RewindService {
                         }
 
                         float speedMultiplier = 1.0F / playbackSpeed;
-                        RewindStateComponent rewindState = new RewindStateComponent(rewindPath, currentTick, seconds, speedMultiplier, originalCanFly, originalFlying);
+                        RewindStateComponent rewindState = new RewindStateComponent(rewindPath, currentTick, seconds, speedMultiplier, originalCanFly, originalFlying, trackerOwner);
                         if (commandBuffer != null) {
                             commandBuffer.addComponent(ref, RewindStateComponent.getComponentType(), rewindState);
-                            RewindTracker.increment();
-                        } else {
-                            accessor.addComponent(ref, RewindStateComponent.getComponentType(), rewindState);
+                            if (trackerOwner != null) {
+                                RewindTrackerComponent tracker = commandBuffer.getComponent(
+                                        trackerOwner, RewindTrackerComponent.getComponentType());
+                                if (tracker != null) tracker.increment();
+                            }
                         }
 
                         applyRewindEffect(ref, accessor, playerRef, seconds);

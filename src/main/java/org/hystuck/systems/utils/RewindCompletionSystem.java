@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import org.hystuck.components.RewindPendingComponent;
 import org.hystuck.components.RewindStateComponent;
+import org.hystuck.components.RewindTrackerComponent;
 import org.hystuck.service.CloneService;
 import org.hystuck.service.RewindTracker;
 
@@ -25,7 +26,8 @@ public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
     public Query<EntityStore> getQuery() {
         if (query == null) {
             query = Query.and(
-                    RewindPendingComponent.getComponentType()
+                    RewindPendingComponent.getComponentType(),
+                    RewindTrackerComponent.getComponentType()
             );
         }
         return query;
@@ -51,7 +53,9 @@ public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
                      @Nonnull Store<EntityStore> store,
                      @Nonnull CommandBuffer<EntityStore> cb) {
 
-        if (!RewindTracker.allComplete()) return;
+        RewindTrackerComponent tracker = chunk.getComponent(
+                index, RewindTrackerComponent.getComponentType());
+        if (tracker == null || !tracker.allComplete()) return;
 
         if (chunk.getComponent(index, RewindStateComponent.getComponentType()) != null) return;
 

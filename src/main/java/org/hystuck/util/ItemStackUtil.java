@@ -28,4 +28,14 @@ public final class ItemStackUtil {
         }
         return new ItemStack(stack.getItemId(), stack.getQuantity());
     }
+    public static boolean arraysEqual(@Nonnull ItemStack[] a, @Nonnull ItemStack[] b) {
+        if (a.length != b.length) return false;
+        for (int i = 0; i < a.length; i++) {
+            ItemStack ai = a[i], bi = b[i];
+            if (ai.isEmpty() && bi.isEmpty()) continue;
+            if (!ItemStack.isEquivalentType(ai, bi)) return false;
+            if (ai.getQuantity() != bi.getQuantity()) return false;
+        }
+        return true;
+    }
 }

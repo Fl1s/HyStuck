@@ -102,12 +102,13 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
 
         PlayerRecordingComponent.Frame lastFrame = clone.getLastFrame();
 
-        boolean armorChanged = lastFrame == null
-                || !java.util.Arrays.equals(lastFrame.inventory().armor(), frame.inventory().armor());
+        boolean equipmentChanged = lastFrame == null
+                || !ItemStackUtil.arraysEqual(lastFrame.inventory().armor(), frame.inventory().armor())
+                || !ItemStack.isEquivalentType(lastFrame.inventory().itemInHand(), frame.inventory().itemInHand());
 
         CloneInventoryUtil.applySnapshot(cb, ref, frame.inventory());
 
-        if (armorChanged) {
+        if (equipmentChanged) {
             CloneEquipmentUtil.afterInventoryMutation(store, ref);
         }
 

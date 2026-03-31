@@ -2,6 +2,7 @@ package org.hystuck.components;
 
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.math.vector.Vector3f;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -28,6 +29,7 @@ public class RewindStateComponent implements Component<EntityStore> {
     private final boolean originalFlying;
     private int currentPathIndex = 0;
     private float elapsedTime = 0.0F;
+    private final Ref<EntityStore> trackerOwner;
 
     /**
      * Captures rewind path, timing, and movement settings to restore after playback.
@@ -44,9 +46,10 @@ public class RewindStateComponent implements Component<EntityStore> {
                                 float rewindSeconds,
                                 float speedMultiplier,
                                 boolean originalCanFly,
-                                boolean originalFlying) {
+                                boolean originalFlying, Ref<EntityStore> trackerOwner) {
         this.rewindPath = rewindPath;
         this.startTick = startTick;
+        this.trackerOwner = trackerOwner;
         this.totalDurationSeconds = rewindSeconds * speedMultiplier;
         this.speedMultiplier = speedMultiplier;
         this.originalCanFly = originalCanFly;
@@ -179,6 +182,10 @@ public class RewindStateComponent implements Component<EntityStore> {
         return this.totalDurationSeconds;
     }
 
+    public Ref<EntityStore> getTrackerOwner() {
+        return this.trackerOwner;
+    }
+
     /**
      * Duplicates path reference and playback fields for ECS clone semantics.
      *
@@ -193,7 +200,8 @@ public class RewindStateComponent implements Component<EntityStore> {
                 this.totalDurationSeconds / this.speedMultiplier,
                 this.speedMultiplier,
                 originalCanFly,
-                originalFlying);
+                originalFlying,
+                trackerOwner);
         cloned.currentPathIndex = this.currentPathIndex;
         cloned.elapsedTime = this.elapsedTime;
         return cloned;

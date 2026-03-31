@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Roo
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.systems.NPCDamageSystems;
 import org.hystuck.HyStuck;
 import org.hystuck.components.*;
 import org.hystuck.service.RewindService;
@@ -35,30 +36,50 @@ import java.util.logging.Level;
  */
 public class RewindExecuteInteraction extends SimpleInstantInteraction {
 
-    /** Codec for asset/config loading of this interaction. */
+    /**
+     * Codec for asset/config loading of this interaction.
+     */
     public static BuilderCodec<RewindExecuteInteraction> CODEC;
 
-    /** Upper bound on charge time in seconds (input to normalized charge). */
+    /**
+     * Upper bound on charge time in seconds (input to normalized charge).
+     */
     protected float maxChargeTime = 6.0F;
-    /** Maximum rewind span in seconds at full charge. */
+    /**
+     * Maximum rewind span in seconds at full charge.
+     */
     protected float maxRewindSeconds = 60.0F;
-    /** When true, {@link RewindService} may shorten requested seconds to available history. */
+    /**
+     * When true, {@link RewindService} may shorten requested seconds to available history.
+     */
     protected boolean clampToAvailable = true;
-    /** Durability removed from the held item when {@link #consumeItem} is false. */
+    /**
+     * Durability removed from the held item when {@link #consumeItem} is false.
+     */
     protected double durabilityCost = 0.0;
-    /** Whether to remove one item from the held stack instead of durability. */
+    /**
+     * Whether to remove one item from the held stack instead of durability.
+     */
     protected boolean consumeItem = false;
-    /** Optional interaction cooldown configuration. */
+    /**
+     * Optional interaction cooldown configuration.
+     */
     @Nullable
     protected InteractionCooldown cooldown = null;
-    /** Rewind playback speed passed to {@link RewindService#triggerRewind}. */
+    /**
+     * Rewind playback speed passed to {@link RewindService#triggerRewind}.
+     */
     protected float playbackSpeed = 2.0F;
 
-    /** Creates a default-configured interaction instance (codec may override fields). */
+    /**
+     * Creates a default-configured interaction instance (codec may override fields).
+     */
     public RewindExecuteInteraction() {
     }
 
-    /** Marks the interaction chain as failed (no rewind applied). */
+    /**
+     * Marks the interaction chain as failed (no rewind applied).
+     */
     private static void fail(@Nonnull InteractionContext context) {
         context.getState().state = InteractionState.Failed;
     }
@@ -67,7 +88,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
      * Counts how many targets successfully entered rewind vs skipped (e.g. no history).
      *
      * @param rewound number of successful or already-rewinding targets counted as applied
-     * @param skipped   targets that could not rewind
+     * @param skipped targets that could not rewind
      */
     private record RewindBatchCounts(int rewound, int skipped) {
     }
@@ -157,7 +178,14 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
         float rewindSeconds = normalizedCharge * this.maxRewindSeconds;
         World world = cb.getExternalData().getWorld();
 
-        RewindTracker.reset();
+        RewindTrackerComponent tracker = cb.getComponent(
+                playerRef, RewindTrackerComponent.getComponentType());
+        if (tracker == null) {
+            fail(context);
+            return;
+        }
+        tracker.reset();
+
         Set<Ref<EntityStore>> alreadyQueued = new HashSet<>();
 
         NearbyMobComponent mobTarget = cb.getComponent(playerRef, NearbyMobComponent.getComponentType());
@@ -290,6 +318,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
                 + ", clampToAvailable=" + clampToAvailable
                 + "} " + super.toString();
     }
+
     static {
         BuilderCodec.Builder<RewindExecuteInteraction> b = BuilderCodec.builder(
                         RewindExecuteInteraction.class,

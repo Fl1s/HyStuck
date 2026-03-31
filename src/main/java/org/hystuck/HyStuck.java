@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.*;
 import org.hystuck.interactions.RewindExecuteInteraction;
 import org.hystuck.systems.clones.CloneCollectorSystem;
+import org.hystuck.systems.clones.CloneDeathSystem;
 import org.hystuck.systems.clones.CloneSystem;
 import org.hystuck.systems.clones.CloneTargetingSystem;
 import org.hystuck.systems.mobs.MobCollectorSystem;
@@ -41,6 +42,7 @@ public class HyStuck extends JavaPlugin {
     private ComponentType<EntityStore, PlayerRecordingComponent> playerRecordingComponentType;
     private ComponentType<EntityStore, CloneComponent> paradoxCloneComponentType;
     private ComponentType<EntityStore, RewindPendingComponent> rewindPendingComponentType;
+    private ComponentType<EntityStore, RewindTrackerComponent> rewindTrackerComponentType;
     public HyStuck(@Nonnull JavaPluginInit init) {
         super(init);
     }
@@ -79,6 +81,9 @@ public class HyStuck extends JavaPlugin {
         nearbyCloneComponentType = EntityStore.REGISTRY.registerComponent(
                 NearbyCloneComponent.class, NearbyCloneComponent::new);
 
+        rewindTrackerComponentType = EntityStore.REGISTRY.registerComponent(
+                RewindTrackerComponent.class, RewindTrackerComponent::new);
+
         playerRecordingComponentType = EntityStore.REGISTRY.registerComponent(
                 PlayerRecordingComponent.class,
                 () -> new PlayerRecordingComponent(positionSampleIntervalTicks, maxHistorySeconds, 0));
@@ -104,6 +109,7 @@ public class HyStuck extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new RewindCompletionSystem());
         getEntityStoreRegistry().registerSystem(new RewindSystem());
         getEntityStoreRegistry().registerSystem(new CloneSystem());
+        getEntityStoreRegistry().registerSystem(new CloneDeathSystem());
         getEntityStoreRegistry().registerSystem(new MobCollectorSystem());
         getEntityStoreRegistry().registerSystem(new MobTargetingSystem());
         getEntityStoreRegistry().registerSystem(new PlayerCollectorSystem());
@@ -142,11 +148,17 @@ public class HyStuck extends JavaPlugin {
             store.addComponent(ref, playerRecordingComponentType,
                     new PlayerRecordingComponent(positionSampleIntervalTicks, maxHistorySeconds, joinTick));
 
+        if (store.getComponent(ref, rewindTrackerComponentType) == null)
+            store.addComponent(ref, rewindTrackerComponentType, new RewindTrackerComponent());
     }
 
     @Nonnull
     public ComponentType<EntityStore, PositionHistoryComponent> getPositionHistoryComponentType() {
         return positionHistoryComponentType;
+    }
+    @Nonnull
+    public ComponentType<EntityStore, RewindTrackerComponent> getRewindTrackerComponentType() {
+        return rewindTrackerComponentType;
     }
 
     @Nonnull
