@@ -13,7 +13,7 @@ public final class GameConstants {
     /**
      * Radius in blocks for {@code Nearby*} population (same as chunk-oriented naming elsewhere).
      */
-    public static final float NEARBY_RADIUS_BLOCKS = 16.0F;
+    public static final float NEARBY_RADIUS_BLOCKS = 32.0F;
 
     /**
      * Squared radius for distance checks without {@code sqrt}.

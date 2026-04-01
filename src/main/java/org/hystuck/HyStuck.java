@@ -12,10 +12,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.*;
 import org.hystuck.interactions.RewindExecuteInteraction;
-import org.hystuck.systems.clones.CloneCollectorSystem;
-import org.hystuck.systems.clones.CloneDeathSystem;
-import org.hystuck.systems.clones.CloneSystem;
-import org.hystuck.systems.clones.CloneTargetingSystem;
+import org.hystuck.systems.clones.*;
 import org.hystuck.systems.mobs.MobCollectorSystem;
 import org.hystuck.systems.mobs.MobTargetingSystem;
 import org.hystuck.systems.players.PlayerCollectorSystem;
@@ -167,6 +164,9 @@ public class HyStuck extends JavaPlugin {
 
         if (store.getComponent(ref, rewindTrackerComponentType) == null)
             store.addComponent(ref, rewindTrackerComponentType, new RewindTrackerComponent());
+
+        if (store.getComponent(ref, cloneSpawnCounterComponentType) == null)
+            store.addComponent(ref, cloneSpawnCounterComponentType, new CloneSpawnCounterComponent());
     }
 
     @Nonnull

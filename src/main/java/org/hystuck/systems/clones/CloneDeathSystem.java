@@ -9,13 +9,13 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
-import com.hypixel.hytale.server.core.modules.entity.damage.DamageCause;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathSystems;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.CloneComponent;
 import org.hystuck.components.CloneLineageComponent;
+import org.hystuck.components.CloneSpawnCounterComponent;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
@@ -49,39 +49,20 @@ public class CloneDeathSystem extends DeathSystems.OnDeathSystem {
                 ref, CloneLineageComponent.getComponentType());
         if (lineage == null) return;
 
-        dropItems(ref, store, cb);
-
         Ref<EntityStore> playerRef = lineage.getOwnerPlayerRef();
-        if (playerRef.isValid()) {
-            DeathComponent.tryAddComponent(cb, playerRef,
-                    new Damage(new Damage.EntitySource(ref), new DamageCause(), Float.MAX_VALUE)
-            );
-        }
-        List<Ref<EntityStore>> toRemove = new ArrayList<>();
         int killedIndex = lineage.getSpawnIndex();
 
-        store.forEachChunk(CloneLineageComponent.getComponentType(),
-                (chunk, commandBuffer) -> {
-                    for (int i = 0; i < chunk.size(); i++) {
-                        CloneLineageComponent other = chunk.getComponent(
-                                i, CloneLineageComponent.getComponentType());
-                        if (other == null) continue;
-                        if (!other.getOwnerPlayerRef().equals(playerRef)) continue;
-                        if (other.getSpawnIndex() <= killedIndex) continue;
+        dropItems(ref, store, cb);
 
-                        Ref<EntityStore> otherRef = chunk.getReferenceTo(i);
+        if (playerRef.isValid()) {
+            DeathComponent.tryAddComponent(cb, playerRef,
+                    new Damage(new Damage.EntitySource(ref), 0, Float.MAX_VALUE));
 
-                        CloneComponent otherClone = chunk.getComponent(
-                                i, CloneComponent.getComponentType());
-                        if (otherClone != null && !otherClone.hasDroppedItems()) {
-                            otherClone.setDroppedItems(true);
-                        }
-
-                        toRemove.add(otherRef);
-                    }
-                });
-        for (Ref<EntityStore> r : toRemove) {
-            cb.removeEntity(r, RemoveReason.REMOVE);
+            CloneSpawnCounterComponent counter = cb.getComponent(
+                    playerRef, CloneSpawnCounterComponent.getComponentType());
+            if (counter != null) {
+                counter.invalidateFrom(killedIndex + 1);
+            }
         }
     }
 

@@ -14,6 +14,7 @@ import com.hypixel.hytale.protocol.SavedMovementStates;
 import com.hypixel.hytale.protocol.packets.player.SetMovementStates;
 import com.hypixel.hytale.protocol.packets.player.UpdateMovementSettings;
 import com.hypixel.hytale.server.core.asset.type.entityeffect.config.EntityEffect;
+import com.hypixel.hytale.server.core.entity.effect.ActiveEntityEffect;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.entities.player.movement.MovementManager;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
@@ -84,7 +85,6 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
 
             cb.removeComponent(entityRef, RewindStateComponent.getComponentType());
 
-            // Декрементируем трекер владельца вместо статического RewindTracker
             Ref<EntityStore> trackerOwner = rewindState.getTrackerOwner();
             if (trackerOwner != null && trackerOwner.isValid()) {
                 RewindTrackerComponent tracker = store.getComponent(
@@ -187,7 +187,7 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
         if (effectIndex >= 0) {
             ec.removeEffect(ref, effectIndex, store);
             boolean stillInvulnerable = ec.getActiveEffects().values().stream()
-                    .anyMatch(e -> e.isInvulnerable());
+                    .anyMatch(ActiveEntityEffect::isInvulnerable);
             ec.setInvulnerable(stillInvulnerable);
         } else {
             HyStuck.get().getLogger().at(Level.WARNING).log(

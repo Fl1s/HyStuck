@@ -44,6 +44,10 @@ public class CloneTimelineBufferComponent implements Component<EntityStore> {
         }
         return result;
     }
+    @Nonnull
+    public List<TimelineEntry> getAll() {
+        return new ArrayList<>(entries);
+    }
 
     @Nonnull
     public static ComponentType<EntityStore, CloneTimelineBufferComponent> getComponentType() {

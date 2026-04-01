@@ -230,14 +230,7 @@ public final class CloneService {
                                       @Nonnull Ref<EntityStore> playerRef) {
         CloneSpawnCounterComponent counter = cb.getComponent(
                 playerRef, CloneSpawnCounterComponent.getComponentType());
-
-        if (counter == null) {
-            counter = new CloneSpawnCounterComponent();
-            cb.addComponent(playerRef,
-                    CloneSpawnCounterComponent.getComponentType(),
-                    counter);
-        }
-
+        if (counter == null) return 0;
         return counter.nextAndIncrement();
     }
 

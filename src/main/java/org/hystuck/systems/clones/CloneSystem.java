@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsModule;
@@ -20,9 +21,7 @@ import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.GameConstants;
 import org.hystuck.HyStuck;
-import org.hystuck.components.CloneComponent;
-import org.hystuck.components.PlayerRecordingComponent;
-import org.hystuck.components.RewindStateComponent;
+import org.hystuck.components.*;
 import org.hystuck.util.CloneEquipmentUtil;
 import org.hystuck.util.CloneInventoryUtil;
 import org.hystuck.util.EntityStatUtil;
@@ -51,11 +50,7 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
     @Override
     public Query<EntityStore> getQuery() {
         if (query == null) {
-            query = Query.and(
-                    CloneComponent.getComponentType(),
-                    TransformComponent.getComponentType(),
-                    HeadRotation.getComponentType()
-            );
+            query = Query.and(CloneComponent.getComponentType(), TransformComponent.getComponentType(), HeadRotation.getComponentType());
         }
         return query;
     }
@@ -78,10 +73,8 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
      * @param cb    command buffer
      */
     @Override
-    public void tick(float dt, int index,
-                     @Nonnull ArchetypeChunk<EntityStore> chunk,
-                     @Nonnull Store<EntityStore> store,
-                     @Nonnull CommandBuffer<EntityStore> cb) {
+    public void tick(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> cb) {
+        if (chunk.getComponent(index, DeathComponent.getComponentType()) != null) return;
         CloneComponent clone = chunk.getComponent(index, CloneComponent.getComponentType());
         if (chunk.getComponent(index, RewindStateComponent.getComponentType()) != null) return;
         if (clone == null) return;
@@ -89,16 +82,23 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
         Ref<EntityStore> ref = chunk.getReferenceTo(index);
 
         if (clone.getCurrentFrame().health() <= 0) {
-            HyStuck.get().getLogger().at(Level.INFO).log(
-                    "[ParadoxClone] Murdered // Despawning clone");
+            HyStuck.get().getLogger().at(Level.INFO).log("[ParadoxClone] Murdered // Despawning clone");
             despawnClone(ref, store, cb);
             return;
         }
         if (clone.isFinished()) {
-            HyStuck.get().getLogger().at(Level.INFO).log(
-                    "[ParadoxClone] Complete // Despawning clone");
+            HyStuck.get().getLogger().at(Level.INFO).log("[ParadoxClone] Complete // Despawning clone");
             despawnClone(ref, store, cb);
             return;
+        }
+
+        CloneLineageComponent lineage = chunk.getComponent(index, CloneLineageComponent.getComponentType());
+        if (lineage != null && lineage.getOwnerPlayerRef().isValid()) {
+            CloneSpawnCounterComponent counter = store.getComponent(lineage.getOwnerPlayerRef(), CloneSpawnCounterComponent.getComponentType());
+            if (counter != null && !counter.isValidIndex(lineage.getSpawnIndex())) {
+                despawnClone(ref, store, cb);
+                return;
+            }
         }
 
         PlayerRecordingComponent.Frame frame = clone.advance(dt);
@@ -111,9 +111,7 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
 
         PlayerRecordingComponent.Frame lastFrame = clone.getLastFrame();
 
-        boolean equipmentChanged = lastFrame == null
-                || !ItemStackUtil.arraysEqual(lastFrame.inventory().armor(), frame.inventory().armor())
-                || !ItemStack.isEquivalentType(lastFrame.inventory().itemInHand(), frame.inventory().itemInHand());
+        boolean equipmentChanged = lastFrame == null || !ItemStackUtil.arraysEqual(lastFrame.inventory().armor(), frame.inventory().armor()) || !ItemStack.isEquivalentType(lastFrame.inventory().itemInHand(), frame.inventory().itemInHand());
 
         CloneInventoryUtil.applySnapshot(cb, ref, frame.inventory());
 
@@ -128,18 +126,11 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
 
         logItemInHandMismatchIfAny(store, ref, frame.inventory().itemInHand());
 
-        HyStuck.get().getLogger().at(Level.INFO).log(
-                "[ParadoxClone] Teleporting= { frame.pos: " +
-                        frame.position() +
-                        ", frame.rot: " + frame.rotation() +
-                        ", frame.headRot: " + frame.headRotation() +
-                        "}");
+        HyStuck.get().getLogger().at(Level.INFO).log("[ParadoxClone] Teleporting= { frame.pos: " + frame.position() + ", frame.rot: " + frame.rotation() + ", frame.headRot: " + frame.headRotation() + "}");
 
-        Teleport teleport = Teleport.createExact(frame.position(), frame.rotation(), frame.headRotation())
-                .withoutVelocityReset();
+        Teleport teleport = Teleport.createExact(frame.position(), frame.rotation(), frame.headRotation()).withoutVelocityReset();
 
-        PlayerRecordingComponent.Frame current =
-                frame != null ? frame : clone.getCurrentFrame();
+        PlayerRecordingComponent.Frame current = frame != null ? frame : clone.getCurrentFrame();
 
         if (current == null) return;
 
@@ -173,66 +164,49 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
             states.jumping = frame.isJumping();
         }
 
-        EntityStatMap statMap = chunk.getComponent(index,
-                EntityStatsModule.get().getEntityStatMapComponentType());
+        EntityStatMap statMap = chunk.getComponent(index, EntityStatsModule.get().getEntityStatMapComponentType());
         if (statMap != null) {
             EntityStatUtil.applyHealthStaminaDelta(statMap, frame.health(), frame.stamina());
         }
     }
 
-    private void applyMovementAnimation(@Nonnull Ref<EntityStore> ref,
-                                        @Nonnull PlayerRecordingComponent.Frame frame,
-                                        @Nonnull CommandBuffer<EntityStore> cb) {
-        String animId;
+    private void applyMovementAnimation(@Nonnull Ref<EntityStore> ref, @Nonnull PlayerRecordingComponent.Frame frame, @Nonnull CommandBuffer<EntityStore> cb) {
+        final String animId;
 
-        if (frame.isIdle() && !frame.isRunning() && !frame.isSprinting()) {
-            animId = "Idle";
-        } else if (frame.isWalking() && !frame.isIdle() && !frame.isSprinting() && !frame.isRunning()) {
-            animId = "Walk";
-        }
-        else if (frame.isJumping()) {
-            animId = "Jump";
+        if (frame.inFluid()) {
+            if (frame.isSprinting()) animId = "SwimFast";
+            else if (frame.isRunning()) animId = "Swim";
+            else if (frame.isFalling()) animId = "SwimSink";
+            else animId = "SwimIdle";
+        } else if (frame.isCrouching()) {
+            if (frame.isRunning() || frame.isSprinting()) animId = "CrouchWalk";
+            else animId = "Crouch";
+        } else if (frame.isJumping()) {
+            if (frame.isSprinting()) animId = "JumpRun";
+            else if (frame.isRunning()) animId = "JumpWalk";
+            else animId = "Jump";
         } else if (frame.isFalling() && !frame.onGround()) {
             animId = "Fall";
-        } else if (frame.isCrouching() && frame.isSprinting()) {
-            animId = "CrouchRun";
-        } else if (frame.isCrouching() && frame.isRunning()) {
-            animId = "CrouchWalk";
-        } else if (frame.isCrouching()) {
-            animId = "CrouchIdle";
         } else if (frame.isSprinting()) {
             animId = "Run";
         } else if (frame.isRunning()) {
-            animId = "Sprinting";
-        } else if (frame.inFluid()) {
-            animId = "Swim";
+            animId = "Walk";
         } else {
             animId = "Idle";
         }
 
-        HyStuck.get().getLogger().at(Level.INFO).log(
-                "[Clone] anim=%s sprinting=%b running=%b idle=%b",
-                animId, frame.isSprinting(), frame.isRunning(), frame.isIdle());
-
-        if (animId != null) {
-            AnimationUtils.playAnimation(ref, AnimationSlot.Movement, animId, cb);
-        } else {
-            AnimationUtils.stopAnimation(ref, AnimationSlot.Movement, cb);
-        }
+        AnimationUtils.playAnimation(ref, AnimationSlot.Movement, animId, cb);
     }
 
     /**
      * Plays a hit SFX at the clone position and removes the entity.
      */
-    private void despawnClone(@Nonnull Ref<EntityStore> ref,
-                              @Nonnull Store<EntityStore> store,
-                              @Nonnull CommandBuffer<EntityStore> cb) {
+    private void despawnClone(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> cb) {
         TransformComponent transform = store.getComponent(ref, TransformComponent.getComponentType());
         if (transform != null) {
             int sfxIndex = SoundEvent.getAssetMap().getIndex("SFX_Arrow_Fire_Hit");
             if (sfxIndex >= 0) {
-                SoundUtil.playSoundEvent3d(sfxIndex, SoundCategory.SFX,
-                        transform.getPosition(), store);
+                SoundUtil.playSoundEvent3d(sfxIndex, SoundCategory.SFX, transform.getPosition(), store);
             }
         }
         cb.removeEntity(ref, RemoveReason.REMOVE);
@@ -241,18 +215,14 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
     /**
      * FINE-level diagnostic: snapshot hand vs {@link InventoryComponent#getItemInHand} after apply.
      */
-    private static void logItemInHandMismatchIfAny(@Nonnull Store<EntityStore> store,
-                                                   @Nonnull Ref<EntityStore> ref,
-                                                   @Nonnull ItemStack expectedFromRecording) {
+    private static void logItemInHandMismatchIfAny(@Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref, @Nonnull ItemStack expectedFromRecording) {
         ItemStack resolved = InventoryComponent.getItemInHand(store, ref);
         if (resolved != null) {
             if (itemHandMatches(expectedFromRecording, resolved)) {
                 return;
             }
         }
-        HyStuck.get().getLogger().at(Level.FINE).log(
-                "[ParadoxClone] itemInHand mismatch after apply: recorded=%s resolved=%s",
-                expectedFromRecording, resolved);
+        HyStuck.get().getLogger().at(Level.FINE).log("[ParadoxClone] itemInHand mismatch after apply: recorded=%s resolved=%s", expectedFromRecording, resolved);
     }
 
     private static boolean itemHandMatches(@Nonnull ItemStack a, @Nonnull ItemStack b) {

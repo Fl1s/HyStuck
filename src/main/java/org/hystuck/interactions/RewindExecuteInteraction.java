@@ -99,19 +99,22 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
      * @param skippedKind label for log lines when a target is skipped
      * @return counts for logging and success checks
      */
+// RewindExecuteInteraction — добавить trackerOwner в сигнатуру rewindTargets
     @Nonnull
     private RewindBatchCounts rewindTargets(@Nonnull CommandBuffer<EntityStore> cb,
                                             @Nonnull World world,
                                             float rewindSeconds,
                                             @Nonnull Set<Ref<EntityStore>> alreadyQueued,
                                             @Nonnull List<Ref<EntityStore>> targets,
-                                            @Nonnull String skippedKind) {
+                                            @Nonnull String skippedKind,
+                                            @Nonnull Ref<EntityStore> trackerOwner) {
         int rewound = 0;
         int skipped = 0;
         for (Ref<EntityStore> targetRef : targets) {
             if (!alreadyQueued.add(targetRef)) continue;
             RewindService.RewindResult result = RewindService.triggerRewind(
-                    targetRef, cb, world, rewindSeconds, this.clampToAvailable, this.playbackSpeed);
+                    targetRef, cb, world, rewindSeconds,
+                    this.clampToAvailable, this.playbackSpeed, trackerOwner); // ← передаём trackerOwner
             if (result instanceof RewindService.RewindResult.Success
                     || result instanceof RewindService.RewindResult.AlreadyRewinding) {
                 rewound++;
@@ -119,11 +122,11 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
                 skipped++;
                 HyStuck.get().getLogger().at(Level.FINE).log(
                         "[Rewind] Skipped %s: %s", skippedKind, RewindService.getErrorMessage(result));
+
             }
         }
         return new RewindBatchCounts(rewound, skipped);
     }
-
     /**
      * @return server-authoritative interaction (charge time and targets resolved on the server)
      */
@@ -186,6 +189,12 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
         }
         tracker.reset();
 
+        CloneSpawnCounterComponent counter = cb.getComponent(
+                playerRef, CloneSpawnCounterComponent.getComponentType());
+        if (counter != null) {
+            counter.reset();
+        }
+
         Set<Ref<EntityStore>> alreadyQueued = new HashSet<>();
 
         NearbyMobComponent mobTarget = cb.getComponent(playerRef, NearbyMobComponent.getComponentType());
@@ -194,7 +203,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
             HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] No mobs in chunk radius to rewind");
         } else {
             List<Ref<EntityStore>> mobs = mobTarget.getNearbyMobs();
-            RewindBatchCounts mobCounts = rewindTargets(cb, world, rewindSeconds, alreadyQueued, mobs, "mob");
+            RewindBatchCounts mobCounts = rewindTargets(cb, world, rewindSeconds, alreadyQueued, mobs, "mob", playerRef);
             if (mobCounts.rewound() == 0) {
                 fail(context);
                 HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] All %d mob(s) skipped (no history or already rewinding)", mobs.size());
@@ -209,7 +218,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
             HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] No clones in chunk radius to rewind");
         } else {
             List<Ref<EntityStore>> clones = cloneTarget.getNearbyClones();
-            RewindBatchCounts cloneCounts = rewindTargets(cb, world, rewindSeconds, alreadyQueued, clones, "clone");
+            RewindBatchCounts cloneCounts = rewindTargets(cb, world, rewindSeconds, alreadyQueued, clones, "clone", playerRef);
             if (cloneCounts.rewound() == 0) {
                 fail(context);
                 HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] All %d clone(s) skipped (no history or already rewinding)", clones.size());

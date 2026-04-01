@@ -10,6 +10,20 @@ import javax.annotation.Nonnull;
 public class CloneSpawnCounterComponent implements Component<EntityStore> {
 
     private int nextSpawnIndex = 0;
+    private int maxValidIndex = Integer.MAX_VALUE;
+
+    public void invalidateFrom(int fromIndex) {
+        maxValidIndex = Math.min(maxValidIndex, fromIndex - 1);
+    }
+
+    public boolean isValidIndex(int spawnIndex) {
+        return spawnIndex <= maxValidIndex;
+    }
+
+    public void reset() {
+        maxValidIndex = Integer.MAX_VALUE;
+        nextSpawnIndex = 0;
+    }
 
     public int nextAndIncrement() { return nextSpawnIndex++; }
     public int getCurrent() { return nextSpawnIndex; }
