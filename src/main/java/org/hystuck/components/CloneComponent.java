@@ -28,7 +28,9 @@ public class CloneComponent implements Component<EntityStore> {
     private PlayerRecordingComponent.Frame previousFrame = null;
 
     @Nullable
-    public PlayerRecordingComponent.Frame getPreviousFrame() { return previousFrame; }
+    public PlayerRecordingComponent.Frame getPreviousFrame() {
+        return previousFrame;
+    }
 
 
     /**
@@ -42,8 +44,8 @@ public class CloneComponent implements Component<EntityStore> {
                           long endTick,
                           int sampleIntervalTicks) {
 
-        this.frames = frames;
         this.endTick = endTick;
+        this.frames = List.copyOf(frames);
 
         this.secondsPerSample = sampleIntervalTicks / (float) GameConstants.TICKS_PER_SECOND;
         long first = frames.getFirst().tickNumber();
@@ -69,25 +71,24 @@ public class CloneComponent implements Component<EntityStore> {
      */
     @Nullable
     public PlayerRecordingComponent.Frame advance(float dt) {
-        if (isFinished()) return null;
-
+        if (frames.isEmpty()) return null;
+        if (secondsPerSample <= 0f) return null;
         lastPlaybackTime = playbackTime;
         playbackTime += dt;
 
-        if (playbackTime >= duration) {
-            playbackTime = duration;
-            return null;
-        }
-
         int index = (int) (playbackTime / secondsPerSample);
+        if (index < 0) index = 0;
         if (index >= frames.size()) index = frames.size() - 1;
 
         if (index != lastIndex) {
-            previousFrame = lastIndex >= 0 && lastIndex < frames.size()
-                    ? frames.get(lastIndex) : null;
+            previousFrame = (lastIndex >= 0 && lastIndex < frames.size())
+                    ? frames.get(lastIndex)
+                    : null;
+
             lastIndex = index;
             return frames.get(index);
         }
+
         return null;
     }
 
@@ -103,19 +104,30 @@ public class CloneComponent implements Component<EntityStore> {
         playbackTime = 0;
     }
 
-    public boolean hasDroppedItems() { return droppedItems; }
-    public void setDroppedItems(boolean v) { droppedItems = v; }
+    public boolean hasDroppedItems() {
+        return droppedItems;
+    }
 
+    public void setDroppedItems(boolean v) {
+        droppedItems = v;
+    }
+
+    @Nullable
     public PlayerRecordingComponent.Frame getLastFrame() {
-        return frames.getLast();
-    }
-    public PlayerRecordingComponent.Frame getCurrentFrame(){
-        return frames.get((int) (playbackTime / secondsPerSample));
+        return frames.isEmpty() ? null : frames.getLast();
     }
 
-    public void setLastFrame(PlayerRecordingComponent.Frame lastFrame) {
-        frames.set(frames.size() - 1, lastFrame);
+    public PlayerRecordingComponent.Frame getCurrentFrame(){
+        if (frames.isEmpty()) return null;
+        int index = (int) (playbackTime / secondsPerSample);
+        if (index < 0) index = 0;
+        if (index >= frames.size()) index = frames.size() - 1;
+        return frames.get(index);
     }
+
+//    public void setLastFrame(PlayerRecordingComponent.Frame lastFrame) {
+//        frames.set(frames.size() - 1, lastFrame);
+//    }
 
     /**
      * Whether wall-clock playback has reached the end of the derived span.

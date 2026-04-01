@@ -1,6 +1,13 @@
 /**
  * NOTE: This is entirely optional and basics can be done in `settings.gradle.kts`
  */
+group = "dev.fl1s"
+version = "v0.8.1"
+
+tasks.jar {
+    archiveBaseName.set("HyStuck")
+    archiveVersion.set("v0.8.1")
+}
 
 repositories {
     // Any external repositories besides: MavenLocal, MavenCentral, HytaleMaven, and CurseMaven

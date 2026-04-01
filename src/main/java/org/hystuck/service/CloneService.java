@@ -72,7 +72,7 @@ public final class CloneService {
 
         long currentTick = world.getTick();
         List<PlayerRecordingComponent.Frame> frames = recording.extractPlaybackFrames(seconds, currentTick);
-        if (frames.isEmpty()) {
+        if (frames == null || frames.isEmpty()) {
             return new SpawnResult.NoHistory();
         }
 
@@ -189,6 +189,7 @@ public final class CloneService {
         HyStuck.get().getLogger().at(Level.WARNING).log("[ParadoxClone] SpawnCloneEntity works!");
         return cb.addEntity(holder, AddReason.SPAWN);
     }
+
     private static int nextSpawnIndex(@Nonnull CommandBuffer<EntityStore> cb,
                                       @Nonnull Ref<EntityStore> playerRef) {
         CloneSpawnCounterComponent counter = cb.getComponent(

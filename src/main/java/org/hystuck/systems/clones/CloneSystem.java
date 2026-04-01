@@ -28,6 +28,7 @@ import org.hystuck.util.EntityStatUtil;
 import org.hystuck.util.ItemStackUtil;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import java.util.logging.Level;
 
 /**
@@ -114,10 +115,10 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
             CloneEquipmentUtil.afterInventoryMutation(store, ref);
         }
 
-        clone.setLastFrame(frame);
+//        clone.setLastFrame(frame);
 
-        CloneInventoryUtil.applySnapshot(cb, ref, frame.inventory());
-        CloneEquipmentUtil.afterInventoryMutation(store, ref);
+//        CloneInventoryUtil.applySnapshot(cb, ref, frame.inventory());
+//        CloneEquipmentUtil.afterInventoryMutation(store, ref);
         logItemInHandMismatchIfAny(store, ref, frame.inventory().itemInHand());
 
 //        HyStuck.get().getLogger().at(Level.INFO).log("[ParadoxClone] Teleporting= { frame.pos: " + frame.position() + ", frame.rot: " + frame.rotation() + ", frame.headRot: " + frame.headRotation() + "}");
@@ -187,7 +188,7 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
         return dot < 0;
     }
 
-    private void applyMovementAnimation(@Nonnull Ref<EntityStore> ref, @Nonnull PlayerRecordingComponent.Frame frame, @Nonnull PlayerRecordingComponent.Frame prevFrame, @Nonnull CommandBuffer<EntityStore> cb) {
+    private void applyMovementAnimation(@Nonnull Ref<EntityStore> ref, @Nonnull PlayerRecordingComponent.Frame frame, @Nullable PlayerRecordingComponent.Frame prevFrame, @Nonnull CommandBuffer<EntityStore> cb) {
         final String animId;
 
         if (frame.inFluid()) {
