@@ -5,6 +5,7 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import org.hystuck.GameConstants;
 import org.hystuck.HyStuck;
 
 import javax.annotation.Nonnull;
@@ -13,7 +14,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Per-player list of mob entity refs within {@link org.hystuck.GameConstants#NEARBY_RADIUS_BLOCKS}
+ * Per-player list of mob entity refs within {@link GameConstants#NEARBY_RADIUS_BLOCKS}
  * (filled by {@link org.hystuck.systems.mobs.MobTargetingSystem}).
  */
 public class NearbyMobComponent implements Component<EntityStore> {

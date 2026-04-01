@@ -23,8 +23,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 
+/**
+ * Handles death of paradox clones: drops their inventory as world items, clears the owning player's inventory,
+ * applies lethal damage to the owner, and attaches {@link KillSubsequentClonesComponent} to prune later spawns.
+ * <p>
+ * Query: {@link CloneComponent}, {@link CloneLineageComponent}, {@link TransformComponent}, {@link HeadRotation},
+ * {@link DeathComponent}.
+ */
 public class CloneDeathSystem extends DeathSystems.OnDeathSystem {
 
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    public CloneDeathSystem() {
+    }
+
+    /**
+     * @return clone entities that have lineage and just received {@link DeathComponent}
+     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
@@ -37,6 +51,15 @@ public class CloneDeathSystem extends DeathSystems.OnDeathSystem {
         );
     }
 
+    /**
+     * Runs once when {@link DeathComponent} is added to a matching clone: drops items, then punishes the owner
+     * player and schedules removal of subsequent clones in the same lineage.
+     *
+     * @param ref        clone entity reference
+     * @param component  newly added death component
+     * @param store      entity store
+     * @param cb         command buffer
+     */
     @Override
     public void onComponentAdded(@Nonnull Ref<EntityStore> ref,
                                  @Nonnull DeathComponent component,

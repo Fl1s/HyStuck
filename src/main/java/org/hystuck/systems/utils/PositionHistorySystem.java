@@ -23,11 +23,11 @@ import org.hystuck.components.RewindStateComponent;
 import javax.annotation.Nonnull;
 
 /**
- * Samples {@link org.hystuck.components.PositionHistoryComponent} each tick for entities without an active rewind.
+ * Samples {@link PositionHistoryComponent} each tick for entities without an active rewind.
  */
 public class PositionHistorySystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system (registered by the plugin). */
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
     public PositionHistorySystem() {
     }
 
@@ -50,7 +50,7 @@ public class PositionHistorySystem extends EntityTickingSystem<EntityStore> {
     }
 
     /**
-     * @return {@code false} (runs single-threaded)
+     * @return {@code false} (single-threaded)
      */
     @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {

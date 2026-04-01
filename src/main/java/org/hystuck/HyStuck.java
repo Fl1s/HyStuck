@@ -26,6 +26,11 @@ import org.hystuck.systems.utils.RewindSystem;
 import javax.annotation.Nonnull;
 import java.util.logging.Level;
 
+/**
+ * Main plugin class for HyStuck: registers ECS component types, combined inventory wiring, tick systems for
+ * position history, rewind playback, clone paradox logic, and spatial targeting; exposes component type tokens
+ * for other modules; registers the charged rewind interaction.
+ */
 public class HyStuck extends JavaPlugin {
     private static HyStuck instance;
 
@@ -42,16 +47,25 @@ public class HyStuck extends JavaPlugin {
     private ComponentType<EntityStore, CloneLineageComponent> cloneLineageComponentType;
     private ComponentType<EntityStore, KillSubsequentClonesComponent> killSubsequentClonesComponentType;
 
-
+    /**
+     * @param init server-provided plugin bootstrap data
+     */
     public HyStuck(@Nonnull JavaPluginInit init) {
         super(init);
     }
 
+    /**
+     * @return the plugin singleton (set during {@link #setup()})
+     */
     @Nonnull
     public static HyStuck get() {
         return instance;
     }
 
+    /**
+     * Registers all HyStuck component types, inventory combination, entity systems, the {@link PlayerReadyEvent}
+     * handler, and the {@code RewindExecute} interaction codec.
+     */
     @Override
     protected void setup() {
         instance = this;
@@ -140,6 +154,12 @@ public class HyStuck extends JavaPlugin {
         getLogger().at(Level.INFO).log("HyStuck setup complete");
     }
 
+    /**
+     * Ensures per-player components exist when a player finishes loading: nearby entity lists, position recording,
+     * rewind tracker, and clone spawn counter.
+     *
+     * @param event join-ready event for the player
+     */
     private void onPlayerReady(@Nonnull PlayerReadyEvent event) {
         Player player = event.getPlayer();
         Ref<EntityStore> ref = player.getReference();
@@ -170,59 +190,97 @@ public class HyStuck extends JavaPlugin {
             store.addComponent(ref, cloneSpawnCounterComponentType, new CloneSpawnCounterComponent());
     }
 
+    /**
+     * @return registered type for {@link PositionHistoryComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, PositionHistoryComponent> getPositionHistoryComponentType() {
         return positionHistoryComponentType;
     }
+
+    /**
+     * @return registered type for {@link KillSubsequentClonesComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, KillSubsequentClonesComponent> getKillSubsequentClonesComponentType() {
         return killSubsequentClonesComponentType;
     }
 
+    /**
+     * @return registered type for {@link CloneLineageComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, CloneLineageComponent> getCloneLineageComponentType() {
         return cloneLineageComponentType;
     }
+
+    /**
+     * @return registered type for {@link CloneSpawnCounterComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, CloneSpawnCounterComponent> getCloneSpawnCounterComponentType() {
         return cloneSpawnCounterComponentType;
     }
 
+    /**
+     * @return registered type for {@link RewindTrackerComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, RewindTrackerComponent> getRewindTrackerComponentType() {
         return rewindTrackerComponentType;
     }
 
+    /**
+     * @return registered type for {@link RewindPendingComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, RewindPendingComponent> getRewindPendingComponentType() {
         return rewindPendingComponentType;
     }
 
+    /**
+     * @return registered type for {@link RewindStateComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, RewindStateComponent> getRewindStateComponentType() {
         return rewindStateComponentType;
     }
 
+    /**
+     * @return registered type for {@link NearbyMobComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, NearbyMobComponent> getNearbyMobComponentType() {
         return nearbyMobComponentType;
     }
 
+    /**
+     * @return registered type for {@link NearbyPlayerComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, NearbyPlayerComponent> getNearbyPlayerComponentType() {
         return nearbyPlayerComponentType;
     }
 
+    /**
+     * @return registered type for {@link NearbyCloneComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, NearbyCloneComponent> getNearbyCloneComponentType() {
         return nearbyCloneComponentType;
     }
 
+    /**
+     * @return registered type for {@link PlayerRecordingComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, PlayerRecordingComponent> getPlayerRecordingComponentType() {
         return playerRecordingComponentType;
     }
 
+    /**
+     * @return registered type for {@link CloneComponent}
+     */
     @Nonnull
     public ComponentType<EntityStore, CloneComponent> getParadoxCloneComponentType() {
         return paradoxCloneComponentType;

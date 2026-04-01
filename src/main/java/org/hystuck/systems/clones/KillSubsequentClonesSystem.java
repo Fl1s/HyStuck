@@ -12,10 +12,23 @@ import org.hystuck.components.KillSubsequentClonesComponent;
 import javax.annotation.Nonnull;
 import java.util.logging.Level;
 
+/**
+ * Processes {@link KillSubsequentClonesComponent} once: removes the marker, then removes every clone owned by the
+ * same player whose {@link CloneLineageComponent#getSpawnIndex()} is greater than the cutoff index.
+ * <p>
+ * Query: {@link KillSubsequentClonesComponent}.
+ */
 public class KillSubsequentClonesSystem extends EntityTickingSystem<EntityStore> {
+
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    public KillSubsequentClonesSystem() {
+    }
 
     private Query<EntityStore> query;
 
+    /**
+     * @return entities carrying a pending kill-subsequent-clones instruction
+     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
@@ -25,9 +38,21 @@ public class KillSubsequentClonesSystem extends EntityTickingSystem<EntityStore>
         return query;
     }
 
+    /**
+     * @return {@code false} (single-threaded)
+     */
     @Override
     public boolean isParallel(int a, int b) { return false; }
 
+    /**
+     * Removes the component from the current entity and deletes all later clones for the same owner.
+     *
+     * @param dt    delta time in seconds
+     * @param index entity index within the chunk
+     * @param chunk archetype chunk
+     * @param store entity store
+     * @param cb    command buffer
+     */
     @Override
     public void tick(float dt, int index,
                      @Nonnull ArchetypeChunk<EntityStore> chunk,

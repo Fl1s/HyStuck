@@ -13,10 +13,23 @@ import org.hystuck.service.CloneService;
 
 import javax.annotation.Nonnull;
 
+/**
+ * When {@link RewindTrackerComponent} reports all rewinds finished and the entity has {@link RewindPendingComponent}
+ * but no active {@link RewindStateComponent}, spawns a paradox clone via {@link CloneService#spawnClone}.
+ * <p>
+ * Query: {@link RewindPendingComponent}, {@link RewindTrackerComponent}.
+ */
 public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
+
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    public RewindCompletionSystem() {
+    }
 
     private Query<EntityStore> query;
 
+    /**
+     * @return players (or entities) pending clone spawn with an active rewind tracker
+     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
@@ -29,6 +42,9 @@ public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
         return query;
     }
 
+    /**
+     * @return {@code false} (single-threaded)
+     */
     @Override
     public boolean isParallel(int a, int b) {
         return false;

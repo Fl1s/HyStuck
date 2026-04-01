@@ -14,11 +14,11 @@ import org.hystuck.systems.buffers.SpatialTickBuffer;
 import javax.annotation.Nonnull;
 
 /**
- * Pushes clone entity positions into {@link org.hystuck.systems.buffers.SpatialTickBuffer} (clones channel).
+ * Pushes clone entity positions into {@link SpatialTickBuffer} (clones channel).
  */
 public class CloneCollectorSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system (registered by the plugin). */
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
     public CloneCollectorSystem() {
     }
 
@@ -40,7 +40,7 @@ public class CloneCollectorSystem extends EntityTickingSystem<EntityStore> {
     }
 
     /**
-     * @return {@code false} (runs single-threaded)
+     * @return {@code false} (single-threaded)
      */
     @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {

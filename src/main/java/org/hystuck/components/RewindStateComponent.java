@@ -17,7 +17,7 @@ import java.util.List;
  * samples over wall-clock time.
  *
  * <p>Real playback duration is {@code rewindSeconds * speedMultiplier} where
- * {@code speedMultiplier = 1 / playbackSpeed} (from {@link org.hystuck.service.RewindService}).
+ * {@code speedMultiplier = 1 / playbackSpeed} (from {@link org.hystuck.service.RewindService#triggerRewind}).
  * Position/health/stamina interpolate between segments; rotation components use shortest-angle interpolation.</p>
  */
 public class RewindStateComponent implements Component<EntityStore> {

@@ -8,8 +8,9 @@ import org.hystuck.HyStuck;
 import javax.annotation.Nonnull;
 
 /**
- * Queues paradox clone spawn on the caster after all active rewinds finish
- * ({@link org.hystuck.service.RewindTracker} / {@link org.hystuck.systems.utils.RewindCompletionSystem}).
+ * Queues paradox clone spawn on the caster after all active rewinds finish.
+ * {@link org.hystuck.systems.utils.RewindCompletionSystem} consumes this when {@link RewindTrackerComponent} reports
+ * all rewinds complete.
  */
 public class RewindPendingComponent implements Component<EntityStore> {
 
@@ -35,7 +36,7 @@ public class RewindPendingComponent implements Component<EntityStore> {
     }
 
     /**
-     * Duration used when {@link org.hystuck.service.CloneService} builds the clone.
+     * Duration passed to {@link org.hystuck.service.CloneService#spawnClone} when the clone is spawned.
      *
      * @return queued rewind duration for clone playback
      */

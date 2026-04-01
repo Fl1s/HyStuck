@@ -17,19 +17,19 @@ import org.hystuck.util.SpatialQueries;
 import javax.annotation.Nonnull;
 
 /**
- * Fills {@link org.hystuck.components.NearbyMobComponent} from the spatial buffer using squared-distance radius
- * {@link org.hystuck.GameConstants#NEARBY_RADIUS_SQ}.
+ * Fills {@link NearbyMobComponent} from the spatial buffer using squared-distance radius
+ * {@link GameConstants#NEARBY_RADIUS_SQ}.
  */
 public class MobTargetingSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system (registered by the plugin). */
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
     public MobTargetingSystem() {
     }
 
     private Query<EntityStore> query;
 
     /**
-     * @return players with {@link org.hystuck.components.NearbyMobComponent} and a transform
+     * @return players with {@link NearbyMobComponent} and a transform
      */
     @Nonnull
     @Override
@@ -45,7 +45,7 @@ public class MobTargetingSystem extends EntityTickingSystem<EntityStore> {
     }
 
     /**
-     * @return {@code false} (runs single-threaded)
+     * @return {@code false} (single-threaded)
      */
     @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {
@@ -53,7 +53,7 @@ public class MobTargetingSystem extends EntityTickingSystem<EntityStore> {
     }
 
     /**
-     * Repopulates {@link org.hystuck.components.NearbyMobComponent} from {@link SpatialTickBuffer#getMobs()}.
+     * Repopulates {@link NearbyMobComponent} from {@link SpatialTickBuffer#getMobs()}.
      *
      * @param dt    delta seconds
      * @param index entity index in the chunk

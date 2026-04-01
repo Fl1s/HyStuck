@@ -18,11 +18,11 @@ import org.hystuck.util.SpatialQueries;
 import javax.annotation.Nonnull;
 
 /**
- * Fills {@link org.hystuck.components.NearbyCloneComponent} for clones in radius (excludes self).
+ * Fills {@link NearbyCloneComponent} for clones in radius (excludes self).
  */
 public class CloneTargetingSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system (registered by the plugin). */
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
     public CloneTargetingSystem() {
     }
 
@@ -45,7 +45,7 @@ public class CloneTargetingSystem extends EntityTickingSystem<EntityStore> {
     }
 
     /**
-     * @return {@code false} (runs single-threaded)
+     * @return {@code false} (single-threaded)
      */
     @Override
     public boolean isParallel(int a, int b) {

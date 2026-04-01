@@ -18,18 +18,18 @@ import org.hystuck.util.SpatialQueries;
 import javax.annotation.Nonnull;
 
 /**
- * Fills {@link org.hystuck.components.NearbyPlayerComponent} for other players in radius (excludes self).
+ * Fills {@link NearbyPlayerComponent} for other players in radius (excludes self).
  */
 public class PlayerTargetingSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system (registered by the plugin). */
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
     public PlayerTargetingSystem() {
     }
 
     private Query<EntityStore> query;
 
     /**
-     * @return players with {@link org.hystuck.components.NearbyPlayerComponent} and a transform
+     * @return players with {@link NearbyPlayerComponent} and a transform
      */
     @Nonnull
     @Override
@@ -45,7 +45,7 @@ public class PlayerTargetingSystem extends EntityTickingSystem<EntityStore> {
     }
 
     /**
-     * @return {@code false} (runs single-threaded)
+     * @return {@code false} (single-threaded)
      */
     @Override
     public boolean isParallel(int a, int b) {
@@ -53,7 +53,7 @@ public class PlayerTargetingSystem extends EntityTickingSystem<EntityStore> {
     }
 
     /**
-     * Repopulates {@link org.hystuck.components.NearbyPlayerComponent} from other players in {@link SpatialTickBuffer}.
+     * Repopulates {@link NearbyPlayerComponent} from other players in {@link SpatialTickBuffer}.
      *
      * @param dt    delta seconds
      * @param index entity index in the chunk

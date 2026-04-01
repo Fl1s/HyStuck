@@ -14,11 +14,11 @@ import org.hystuck.systems.buffers.SpatialTickBuffer;
 import javax.annotation.Nonnull;
 
 /**
- * Pushes non-player mob positions into {@link org.hystuck.systems.buffers.SpatialTickBuffer} (mobs channel).
+ * Pushes non-player mob positions into {@link SpatialTickBuffer} (mobs channel).
  */
 public class MobCollectorSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system (registered by the plugin). */
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
     public MobCollectorSystem() {
     }
 
@@ -40,7 +40,7 @@ public class MobCollectorSystem extends EntityTickingSystem<EntityStore> {
     }
 
     /**
-     * @return {@code false} (runs single-threaded)
+     * @return {@code false} (single-threaded)
      */
     @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {

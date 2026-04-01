@@ -14,11 +14,11 @@ import org.hystuck.systems.buffers.SpatialTickBuffer;
 import javax.annotation.Nonnull;
 
 /**
- * Pushes player positions into {@link org.hystuck.systems.buffers.SpatialTickBuffer} for targeting.
+ * Pushes player positions into {@link SpatialTickBuffer} for targeting.
  */
 public class PlayerCollectorSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system (registered by the plugin). */
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
     public PlayerCollectorSystem() {
     }
 
@@ -41,7 +41,7 @@ public class PlayerCollectorSystem extends EntityTickingSystem<EntityStore> {
     }
 
     /**
-     * @return {@code false} (runs single-threaded)
+     * @return {@code false} (single-threaded)
      */
     @Override
     public boolean isParallel(int a, int b) {

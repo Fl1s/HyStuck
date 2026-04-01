@@ -16,3 +16,7 @@ repositories {
 dependencies {
     // Any external dependency you also want to include
 }
+
+tasks.withType(org.gradle.api.tasks.javadoc.Javadoc::class).configureEach {
+    options.encoding = "UTF-8"
+}

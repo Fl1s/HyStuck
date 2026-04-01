@@ -33,8 +33,7 @@ import java.util.List;
 import java.util.logging.Level;
 
 /**
- * Spawns a paradox clone entity that replays recent {@link org.hystuck.components.PlayerRecordingComponent.Frame}s
- * via {@link org.hystuck.components.CloneComponent}.
+ * Spawns a paradox clone entity that replays recent {@link PlayerRecordingComponent.Frame}s via {@link CloneComponent}.
  */
 public final class CloneService {
 

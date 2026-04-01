@@ -20,7 +20,7 @@ import java.util.List;
  * {@code size > maxSamples}.
  *
  * <p>Capacity: {@code maxSamples ≈ maxHistorySeconds * (TICKS_PER_SECOND / sampleIntervalTicks)}
- * ({@link org.hystuck.GameConstants#TICKS_PER_SECOND}). Available span in seconds is
+ * ({@link GameConstants#TICKS_PER_SECOND}). Available span in seconds is
  * {@code (newestTick - oldestTick) / TICKS_PER_SECOND}. Rewind path walks from newest toward older ticks until
  * {@code targetTick = currentTick - secondsToTicks(seconds)}.</p>
  */

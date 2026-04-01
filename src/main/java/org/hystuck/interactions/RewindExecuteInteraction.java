@@ -30,7 +30,7 @@ import java.util.logging.Level;
 
 /**
  * Charged interaction: rewinds nearby mobs and clones, optionally other players, then attaches
- * {@link org.hystuck.components.RewindPendingComponent} for clone spawn. Duration scales with charge:
+ * {@link RewindPendingComponent} for clone spawn. Duration scales with charge:
  * {@code rewindSeconds = (chargeTime / maxChargeTime) * maxRewindSeconds}.
  */
 public class RewindExecuteInteraction extends SimpleInstantInteraction {
@@ -76,10 +76,15 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
     /**
      * Invokes {@link RewindService#triggerRewind} for each target, skipping duplicates in {@code alreadyQueued}.
      *
-     * @param skippedKind label for log lines when a target is skipped
+     * @param cb             command buffer for rewind and tracker updates
+     * @param world          world providing the current tick
+     * @param rewindSeconds  requested rewind duration
+     * @param alreadyQueued  refs already scheduled in this batch (deduplication)
+     * @param targets        entities to rewind
+     * @param skippedKind    label for log lines when a target is skipped
+     * @param trackerOwner   entity whose {@link RewindTrackerComponent} counts active rewinds
      * @return counts for logging and success checks
      */
-// RewindExecuteInteraction — добавить trackerOwner в сигнатуру rewindTargets
     @Nonnull
     private RewindBatchCounts rewindTargets(@Nonnull CommandBuffer<EntityStore> cb,
                                             @Nonnull World world,

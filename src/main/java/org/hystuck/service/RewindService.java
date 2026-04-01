@@ -32,8 +32,8 @@ import java.util.List;
 import java.util.logging.Level;
 
 /**
- * Starts a rewind: validates history, builds a path into {@link org.hystuck.components.RewindStateComponent},
- * enables flight for players during playback, and applies the Rewind VFX/sound when possible.
+ * Starts a rewind: validates history, builds a path into {@link RewindStateComponent}, enables flight for players
+ * during playback, and applies the Rewind VFX/sound when possible.
  */
 public final class RewindService {
     private RewindService() {
@@ -86,6 +86,20 @@ public final class RewindService {
         return triggerRewindInternal(ref, commandBuffer, commandBuffer, world, seconds, clampToAvailable, playbackSpeed, null);
     }
 
+    /**
+     * Same as {@link #triggerRewind(Ref, CommandBuffer, World, float, boolean, float)}, but attributes active rewinds
+     * to {@code trackerOwner}'s {@link RewindTrackerComponent} (increment on queue, decrement on completion in
+     * {@link org.hystuck.systems.utils.RewindSystem}).
+     *
+     * @param ref               entity to rewind
+     * @param cb                command buffer for deferred component changes
+     * @param world             world providing the current tick
+     * @param seconds           requested rewind duration in seconds
+     * @param clampToAvailable  if true, may shorten duration to stored history
+     * @param playbackSpeed     values {@code > 1} advance the path faster per world tick
+     * @param trackerOwner      entity whose tracker is updated for concurrent rewind bookkeeping
+     * @return outcome
+     */
     @Nonnull
     public static RewindResult triggerRewind(@Nonnull Ref<EntityStore> ref,
                                              @Nonnull CommandBuffer<EntityStore> cb,
@@ -228,11 +242,11 @@ public final class RewindService {
         record Success(float rewindSeconds) implements RewindResult {
         }
 
-        /** Entity already has a {@link org.hystuck.components.RewindStateComponent}. */
+        /** Entity already has a {@link RewindStateComponent}. */
         record AlreadyRewinding() implements RewindResult {
         }
 
-        /** Missing {@link org.hystuck.components.PositionHistoryComponent}. */
+        /** Missing {@link PositionHistoryComponent}. */
         record NoHistory() implements RewindResult {
         }
 

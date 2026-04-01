@@ -32,13 +32,11 @@ import javax.annotation.Nullable;
 import java.util.logging.Level;
 
 /**
- * Advances {@link org.hystuck.components.CloneComponent} playback: teleport, movement, stats, despawn when finished.
+ * Advances {@link CloneComponent} playback: teleport, movement, stats, despawn when finished.
  */
 public class CloneSystem extends EntityTickingSystem<EntityStore> {
 
-    /**
-     * Creates the system (registered by the plugin).
-     */
+    /** Creates the system; registered from {@link HyStuck#setup()}. */
     public CloneSystem() {
     }
 
@@ -60,7 +58,7 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
     }
 
     /**
-     * @return {@code false} (runs single-threaded)
+     * @return {@code false} (single-threaded)
      */
     @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {

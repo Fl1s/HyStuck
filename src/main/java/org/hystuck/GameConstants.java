@@ -9,7 +9,15 @@ import javax.annotation.Nullable;
  * Server simulation constants shared across rewind, recording, and spatial queries.
  */
 public final class GameConstants {
+    /**
+     * Server ticks between each recorded position sample for {@link org.hystuck.components.PositionHistoryComponent}
+     * and related systems.
+     */
     public static int positionSampleIntervalTicks = 1;
+
+    /**
+     * Maximum wall-clock seconds of position history retained before older samples are dropped.
+     */
     public static int maxHistorySeconds = 600;
 
     /**

@@ -39,13 +39,24 @@ import org.hystuck.util.EntityStatUtil;
 import javax.annotation.Nonnull;
 import java.util.logging.Level;
 
+/**
+ * Plays back {@link RewindStateComponent} each tick: interpolates or snaps the entity along the rewind path,
+ * restores movement, stats, and velocity; on completion removes rewind state, clears position history, updates
+ * {@link RewindTrackerComponent}, restores flight and VFX, and notifies {@link CloneComponent} playback.
+ * <p>
+ * Query: {@link RewindStateComponent}, {@link TransformComponent}.
+ */
 public class RewindSystem extends EntityTickingSystem<EntityStore> {
 
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
     public RewindSystem() {
     }
 
     private Query<EntityStore> query;
 
+    /**
+     * @return entities that have an active rewind state and a transform
+     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
@@ -58,11 +69,23 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
         return this.query;
     }
 
+    /**
+     * @return {@code false} (single-threaded)
+     */
     @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {
         return false;
     }
 
+    /**
+     * Advances rewind playback for one entity, or finalizes rewind when the path ends.
+     *
+     * @param dt    delta time in seconds
+     * @param index entity index within the chunk
+     * @param chunk archetype chunk
+     * @param store entity store
+     * @param cb    command buffer for deferred writes
+     */
     @Override
     public void tick(float dt, int index,
                      @Nonnull ArchetypeChunk<EntityStore> chunk,
