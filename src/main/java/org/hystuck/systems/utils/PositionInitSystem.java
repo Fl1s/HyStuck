@@ -8,6 +8,7 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import org.hystuck.GameConstants;
 import org.hystuck.HyStuck;
 import org.hystuck.components.PositionHistoryComponent;
 
@@ -68,8 +69,8 @@ public class PositionInitSystem extends EntityTickingSystem<EntityStore> {
                 ref,
                 PositionHistoryComponent.getComponentType(),
                 new PositionHistoryComponent(
-                        HyStuck.get().getPositionSampleIntervalTicks(),
-                        HyStuck.get().getMaxHistorySeconds()
+                        GameConstants.positionSampleIntervalTicks,
+                        GameConstants.maxHistorySeconds
                 )
         );
     }

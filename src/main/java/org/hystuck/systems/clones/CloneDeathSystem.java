@@ -13,13 +13,15 @@ import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathSystems;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import org.hystuck.HyStuck;
 import org.hystuck.components.CloneComponent;
 import org.hystuck.components.CloneLineageComponent;
-import org.hystuck.components.CloneSpawnCounterComponent;
+import org.hystuck.components.KillSubsequentClonesComponent;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
 
 public class CloneDeathSystem extends DeathSystems.OnDeathSystem {
 
@@ -55,15 +57,37 @@ public class CloneDeathSystem extends DeathSystems.OnDeathSystem {
         dropItems(ref, store, cb);
 
         if (playerRef.isValid()) {
+            clearPlayerInventory(playerRef, cb);
             DeathComponent.tryAddComponent(cb, playerRef,
                     new Damage(new Damage.EntitySource(ref), 0, Float.MAX_VALUE));
-
-            CloneSpawnCounterComponent counter = cb.getComponent(
-                    playerRef, CloneSpawnCounterComponent.getComponentType());
-            if (counter != null) {
-                counter.invalidateFrom(killedIndex + 1);
-            }
+            HyStuck.get().getLogger().at(Level.WARNING).log("[KillSubsequentClonesComponent] Killed the player");
+            cb.addComponent(playerRef,
+                    KillSubsequentClonesComponent.getComponentType(),
+                    new KillSubsequentClonesComponent(playerRef, killedIndex));
+            HyStuck.get().getLogger().at(Level.WARNING).log("[KillSubsequentClonesComponent] Added KillSubsequentClonesComponent to clone with killedId: " + killedIndex);
         }
+    }
+
+    private void clearPlayerInventory(@Nonnull Ref<EntityStore> playerRef,
+                                      @Nonnull CommandBuffer<EntityStore> cb) {
+        clearContainer(playerRef, cb, InventoryComponent.Hotbar.getComponentType());
+        clearContainer(playerRef, cb, InventoryComponent.Armor.getComponentType());
+        clearContainer(playerRef, cb, InventoryComponent.Storage.getComponentType());
+        clearContainer(playerRef, cb, InventoryComponent.Utility.getComponentType());
+        clearContainer(playerRef, cb, InventoryComponent.Tool.getComponentType());
+    }
+
+    private <T extends InventoryComponent> void clearContainer(
+            @Nonnull Ref<EntityStore> ref,
+            @Nonnull CommandBuffer<EntityStore> cb,
+            @Nonnull ComponentType<EntityStore, T> type) {
+        T comp = cb.getComponent(ref, type);
+        if (comp == null) return;
+        short cap = comp.getInventory().getCapacity();
+        for (short i = 0; i < cap; i++) {
+            comp.getInventory().setItemStackForSlot(i, ItemStack.EMPTY);
+        }
+        comp.markDirty();
     }
 
     private void dropItems(@Nonnull Ref<EntityStore> ref,

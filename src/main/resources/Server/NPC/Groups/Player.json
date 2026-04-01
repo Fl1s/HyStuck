@@ -1,0 +1,6 @@
+{
+  "IncludeRoles": [
+    "$player",
+    "Test_Beacon_Player"
+  ]
+}

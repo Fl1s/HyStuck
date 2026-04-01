@@ -50,7 +50,10 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
     @Override
     public Query<EntityStore> getQuery() {
         if (query == null) {
-            query = Query.and(CloneComponent.getComponentType(), TransformComponent.getComponentType(), HeadRotation.getComponentType());
+            query = Query.and(
+                    CloneComponent.getComponentType(),
+                    TransformComponent.getComponentType(),
+                    HeadRotation.getComponentType());
         }
         return query;
     }
@@ -81,11 +84,6 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
 
         Ref<EntityStore> ref = chunk.getReferenceTo(index);
 
-        if (clone.getCurrentFrame().health() <= 0) {
-            HyStuck.get().getLogger().at(Level.INFO).log("[ParadoxClone] Murdered // Despawning clone");
-            despawnClone(ref, store, cb);
-            return;
-        }
         if (clone.isFinished()) {
             HyStuck.get().getLogger().at(Level.INFO).log("[ParadoxClone] Complete // Despawning clone");
             despawnClone(ref, store, cb);
@@ -104,14 +102,11 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
         PlayerRecordingComponent.Frame frame = clone.advance(dt);
         if (frame == null) return;
 
-        if (frame.health() <= 0) {
-            despawnClone(ref, store, cb);
-            return;
-        }
-
         PlayerRecordingComponent.Frame lastFrame = clone.getLastFrame();
 
-        boolean equipmentChanged = lastFrame == null || !ItemStackUtil.arraysEqual(lastFrame.inventory().armor(), frame.inventory().armor()) || !ItemStack.isEquivalentType(lastFrame.inventory().itemInHand(), frame.inventory().itemInHand());
+        boolean equipmentChanged = lastFrame == null ||
+                !ItemStackUtil.arraysEqual(lastFrame.inventory().armor(), frame.inventory().armor())
+                || !ItemStack.isEquivalentType(lastFrame.inventory().itemInHand(), frame.inventory().itemInHand());
 
         CloneInventoryUtil.applySnapshot(cb, ref, frame.inventory());
 
@@ -123,10 +118,9 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
 
         CloneInventoryUtil.applySnapshot(cb, ref, frame.inventory());
         CloneEquipmentUtil.afterInventoryMutation(store, ref);
-
         logItemInHandMismatchIfAny(store, ref, frame.inventory().itemInHand());
 
-        HyStuck.get().getLogger().at(Level.INFO).log("[ParadoxClone] Teleporting= { frame.pos: " + frame.position() + ", frame.rot: " + frame.rotation() + ", frame.headRot: " + frame.headRotation() + "}");
+//        HyStuck.get().getLogger().at(Level.INFO).log("[ParadoxClone] Teleporting= { frame.pos: " + frame.position() + ", frame.rot: " + frame.rotation() + ", frame.headRot: " + frame.headRotation() + "}");
 
         Teleport teleport = Teleport.createExact(frame.position(), frame.rotation(), frame.headRotation()).withoutVelocityReset();
 
@@ -134,7 +128,7 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
 
         if (current == null) return;
 
-        applyMovementAnimation(ref, current, cb);
+        applyMovementAnimation(ref, current, clone.getPreviousFrame(), cb);
         cb.addComponent(ref, Teleport.getComponentType(), teleport);
 
         PlayerRecordingComponent.Frame prevFrame = clone.getPreviousFrame();
@@ -170,7 +164,30 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
         }
     }
 
-    private void applyMovementAnimation(@Nonnull Ref<EntityStore> ref, @Nonnull PlayerRecordingComponent.Frame frame, @Nonnull CommandBuffer<EntityStore> cb) {
+    private boolean isMovingBackward(@Nonnull PlayerRecordingComponent.Frame frame,
+                                     @Nonnull PlayerRecordingComponent.Frame prevFrame) {
+        if (prevFrame == null) return false;
+
+        var pos = frame.position();
+        var prev = prevFrame.position();
+
+        double dx = pos.getX() - prev.getX();
+        double dz = pos.getZ() - prev.getZ();
+
+        if (dx * dx + dz * dz < 1e-4) return false;
+
+        float yaw = frame.rotation().getY();
+        double rad = Math.toRadians(yaw);
+
+        double forwardX = -Math.sin(rad);
+        double forwardZ = Math.cos(rad);
+
+        double dot = dx * forwardX + dz * forwardZ;
+
+        return dot < 0;
+    }
+
+    private void applyMovementAnimation(@Nonnull Ref<EntityStore> ref, @Nonnull PlayerRecordingComponent.Frame frame, @Nonnull PlayerRecordingComponent.Frame prevFrame, @Nonnull CommandBuffer<EntityStore> cb) {
         final String animId;
 
         if (frame.inFluid()) {
@@ -188,9 +205,23 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
         } else if (frame.isFalling() && !frame.onGround()) {
             animId = "Fall";
         } else if (frame.isSprinting()) {
-            animId = "Run";
+            if (isMovingBackward(frame, prevFrame)) {
+                animId = "RunBackward";
+            } else {
+                animId = "Sprint";
+            }
         } else if (frame.isRunning()) {
-            animId = "Walk";
+            if (isMovingBackward(frame, prevFrame)) {
+                animId = "RunBackward";
+            } else {
+                animId = "Run";
+            }
+        } else if (frame.isWalking()) {
+            if (isMovingBackward(frame, prevFrame)) {
+                animId = "WalkBackward";
+            } else {
+                animId = "Walk";
+            }
         } else {
             animId = "Idle";
         }

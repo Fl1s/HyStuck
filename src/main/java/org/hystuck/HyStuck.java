@@ -28,8 +28,6 @@ import java.util.logging.Level;
 
 public class HyStuck extends JavaPlugin {
     private static HyStuck instance;
-    private final int positionSampleIntervalTicks = 1;
-    private final int maxHistorySeconds = 600;
 
     private ComponentType<EntityStore, PositionHistoryComponent> positionHistoryComponentType;
     private ComponentType<EntityStore, RewindStateComponent> rewindStateComponentType;
@@ -41,8 +39,8 @@ public class HyStuck extends JavaPlugin {
     private ComponentType<EntityStore, RewindPendingComponent> rewindPendingComponentType;
     private ComponentType<EntityStore, RewindTrackerComponent> rewindTrackerComponentType;
     private ComponentType<EntityStore, CloneSpawnCounterComponent> cloneSpawnCounterComponentType;
-    private ComponentType<EntityStore, CloneTimelineBufferComponent> cloneTimelineBufferComponentType;
     private ComponentType<EntityStore, CloneLineageComponent> cloneLineageComponentType;
+    private ComponentType<EntityStore, KillSubsequentClonesComponent> killSubsequentClonesComponentType;
 
 
     public HyStuck(@Nonnull JavaPluginInit init) {
@@ -60,7 +58,7 @@ public class HyStuck extends JavaPlugin {
 
         positionHistoryComponentType = EntityStore.REGISTRY.registerComponent(
                 PositionHistoryComponent.class,
-                () -> new PositionHistoryComponent(positionSampleIntervalTicks, maxHistorySeconds));
+                () -> new PositionHistoryComponent(GameConstants.positionSampleIntervalTicks, GameConstants.maxHistorySeconds));
 
         rewindStateComponentType = EntityStore.REGISTRY.registerComponent(
                 RewindStateComponent.class,
@@ -76,9 +74,6 @@ public class HyStuck extends JavaPlugin {
 
         cloneSpawnCounterComponentType = EntityStore.REGISTRY.registerComponent(
                 CloneSpawnCounterComponent.class, CloneSpawnCounterComponent::new
-        );
-        cloneTimelineBufferComponentType = EntityStore.REGISTRY.registerComponent(
-                CloneTimelineBufferComponent.class, CloneTimelineBufferComponent::new
         );
         cloneLineageComponentType = EntityStore.REGISTRY.registerComponent(
                 CloneLineageComponent.class,
@@ -100,10 +95,15 @@ public class HyStuck extends JavaPlugin {
 
         playerRecordingComponentType = EntityStore.REGISTRY.registerComponent(
                 PlayerRecordingComponent.class,
-                () -> new PlayerRecordingComponent(positionSampleIntervalTicks, maxHistorySeconds, 0));
+                () -> new PlayerRecordingComponent(GameConstants.positionSampleIntervalTicks, GameConstants.maxHistorySeconds, 0));
 
         paradoxCloneComponentType = EntityStore.REGISTRY.registerComponent(
                 CloneComponent.class,
+                () -> {
+                    throw new UnsupportedOperationException("Must be created with parameters");
+                });
+        killSubsequentClonesComponentType = EntityStore.REGISTRY.registerComponent(
+                KillSubsequentClonesComponent.class,
                 () -> {
                     throw new UnsupportedOperationException("Must be created with parameters");
                 });
@@ -124,6 +124,7 @@ public class HyStuck extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new RewindSystem());
         getEntityStoreRegistry().registerSystem(new CloneSystem());
         getEntityStoreRegistry().registerSystem(new CloneDeathSystem());
+        getEntityStoreRegistry().registerSystem(new KillSubsequentClonesSystem());
         getEntityStoreRegistry().registerSystem(new MobCollectorSystem());
         getEntityStoreRegistry().registerSystem(new MobTargetingSystem());
         getEntityStoreRegistry().registerSystem(new PlayerCollectorSystem());
@@ -160,7 +161,7 @@ public class HyStuck extends JavaPlugin {
 
         if (store.getComponent(ref, playerRecordingComponentType) == null)
             store.addComponent(ref, playerRecordingComponentType,
-                    new PlayerRecordingComponent(positionSampleIntervalTicks, maxHistorySeconds, joinTick));
+                    new PlayerRecordingComponent(GameConstants.positionSampleIntervalTicks, GameConstants.maxHistorySeconds, joinTick));
 
         if (store.getComponent(ref, rewindTrackerComponentType) == null)
             store.addComponent(ref, rewindTrackerComponentType, new RewindTrackerComponent());
@@ -174,12 +175,13 @@ public class HyStuck extends JavaPlugin {
         return positionHistoryComponentType;
     }
     @Nonnull
+    public ComponentType<EntityStore, KillSubsequentClonesComponent> getKillSubsequentClonesComponentType() {
+        return killSubsequentClonesComponentType;
+    }
+
+    @Nonnull
     public ComponentType<EntityStore, CloneLineageComponent> getCloneLineageComponentType() {
         return cloneLineageComponentType;
-    }
-    @Nonnull
-    public ComponentType<EntityStore, CloneTimelineBufferComponent> getCloneTimelineBufferComponentType() {
-        return cloneTimelineBufferComponentType;
     }
     @Nonnull
     public ComponentType<EntityStore, CloneSpawnCounterComponent> getCloneSpawnCounterComponentType() {
@@ -224,13 +226,5 @@ public class HyStuck extends JavaPlugin {
     @Nonnull
     public ComponentType<EntityStore, CloneComponent> getParadoxCloneComponentType() {
         return paradoxCloneComponentType;
-    }
-
-    public int getPositionSampleIntervalTicks() {
-        return positionSampleIntervalTicks;
-    }
-
-    public int getMaxHistorySeconds() {
-        return maxHistorySeconds;
     }
 }

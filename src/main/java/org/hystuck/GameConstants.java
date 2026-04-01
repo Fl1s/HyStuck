@@ -1,9 +1,16 @@
 package org.hystuck;
 
+import com.hypixel.hytale.protocol.InteractionCooldown;
+import org.hystuck.service.RewindService;
+
+import javax.annotation.Nullable;
+
 /**
  * Server simulation constants shared across rewind, recording, and spatial queries.
  */
 public final class GameConstants {
+    public static int positionSampleIntervalTicks = 1;
+    public static int maxHistorySeconds = 600;
 
     /**
      * Server tick rate (ticks per second). Used for time ↔ tick conversions in history and playback.
@@ -29,6 +36,27 @@ public final class GameConstants {
      * Squared radius for block change tracking (place/break) relative to the player.
      */
     public static final float BLOCK_TRACK_RADIUS_SQ = BLOCK_TRACK_RADIUS_BLOCKS * BLOCK_TRACK_RADIUS_BLOCKS;
+
+    /**
+     * Upper bound on charge time in seconds (input to normalized charge).
+     */
+    public static float maxChargeTime = 6.0F;
+    /**
+     * Maximum rewind span in seconds at full charge.
+     */
+    public static float maxRewindSeconds = 60.0F;
+    /**
+     * Durability removed from the held item when {@link #consumeItem} is false.
+     */
+    public static double durabilityCost = 0.0;
+    /**
+     * Whether to remove one item from the held stack instead of durability.
+     */
+    public static boolean consumeItem = false;
+    /**
+     * Rewind playback speed passed to {@link RewindService#triggerRewind}.
+     */
+    public static float playbackSpeed = 2.0F;
 
     private GameConstants() {
     }

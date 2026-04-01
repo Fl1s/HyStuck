@@ -8,13 +8,10 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import org.hystuck.GameConstants;
 import org.hystuck.components.*;
 import org.hystuck.service.CloneService;
 
 import javax.annotation.Nonnull;
-import java.util.ArrayList;
-import java.util.List;
 
 public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
 
@@ -67,29 +64,6 @@ public class RewindCompletionSystem extends EntityTickingSystem<EntityStore> {
         World world = store.getExternalData().getWorld();
 
         CloneService.spawnClone(ref, cb, world, pending.getRewindSeconds());
-
-        CloneTimelineBufferComponent timeline = store.getComponent(
-                ref, CloneTimelineBufferComponent.getComponentType());
-        if (timeline != null) {
-            long currentTick = world.getTick();
-            long rewindLandTick = currentTick
-                    - GameConstants.secondsToTicks(pending.getRewindSeconds());
-
-            for (CloneTimelineBufferComponent.TimelineEntry entry : timeline.getAll()) {
-                if (entry.endTick() <= rewindLandTick) continue;
-
-                List<PlayerRecordingComponent.Frame> filtered = new ArrayList<>();
-                for (PlayerRecordingComponent.Frame f : entry.frames()) {
-                    if (f.tickNumber() >= rewindLandTick) {
-                        filtered.add(f);
-                    }
-                }
-                if (filtered.isEmpty()) continue;
-
-                CloneService.spawnHistoricalClone(
-                        ref, cb, world, filtered, entry.sampleIntervalTicks());
-            }
-        }
 
         cb.removeComponent(ref, RewindPendingComponent.getComponentType());
     }

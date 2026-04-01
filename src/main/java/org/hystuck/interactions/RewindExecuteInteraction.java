@@ -16,11 +16,10 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Roo
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.systems.NPCDamageSystems;
+import org.hystuck.GameConstants;
 import org.hystuck.HyStuck;
 import org.hystuck.components.*;
 import org.hystuck.service.RewindService;
-import org.hystuck.service.RewindTracker;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -42,34 +41,15 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
     public static BuilderCodec<RewindExecuteInteraction> CODEC;
 
     /**
-     * Upper bound on charge time in seconds (input to normalized charge).
-     */
-    protected float maxChargeTime = 6.0F;
-    /**
-     * Maximum rewind span in seconds at full charge.
-     */
-    protected float maxRewindSeconds = 60.0F;
-    /**
-     * When true, {@link RewindService} may shorten requested seconds to available history.
-     */
-    protected boolean clampToAvailable = true;
-    /**
-     * Durability removed from the held item when {@link #consumeItem} is false.
-     */
-    protected double durabilityCost = 0.0;
-    /**
-     * Whether to remove one item from the held stack instead of durability.
-     */
-    protected boolean consumeItem = false;
-    /**
      * Optional interaction cooldown configuration.
      */
     @Nullable
-    protected InteractionCooldown cooldown = null;
+    public static InteractionCooldown cooldown = null;
+
     /**
-     * Rewind playback speed passed to {@link RewindService#triggerRewind}.
+     * When true, {@link RewindService} may shorten requested seconds to available history.
      */
-    protected float playbackSpeed = 2.0F;
+    public static boolean clampToAvailable = true;
 
     /**
      * Creates a default-configured interaction instance (codec may override fields).
@@ -114,7 +94,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
             if (!alreadyQueued.add(targetRef)) continue;
             RewindService.RewindResult result = RewindService.triggerRewind(
                     targetRef, cb, world, rewindSeconds,
-                    this.clampToAvailable, this.playbackSpeed, trackerOwner); // ← передаём trackerOwner
+                    clampToAvailable, GameConstants.playbackSpeed, trackerOwner);
             if (result instanceof RewindService.RewindResult.Success
                     || result instanceof RewindService.RewindResult.AlreadyRewinding) {
                 rewound++;
@@ -176,9 +156,12 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
             return;
         }
 
-        float chargeValue = Math.min(context.getChain().getTimeInSeconds(), this.maxChargeTime);
-        float normalizedCharge = chargeValue / this.maxChargeTime;
-        float rewindSeconds = normalizedCharge * this.maxRewindSeconds;
+        float chargeValue = 0;
+        if (context.getChain() != null) {
+            chargeValue = Math.min(context.getChain().getTimeInSeconds(), GameConstants.maxChargeTime);
+        }
+        float normalizedCharge = chargeValue / GameConstants.maxChargeTime;
+        float rewindSeconds = normalizedCharge * GameConstants.maxRewindSeconds;
         World world = cb.getExternalData().getWorld();
 
         RewindTrackerComponent tracker = cb.getComponent(
@@ -189,11 +172,11 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
         }
         tracker.reset();
 
-        CloneSpawnCounterComponent counter = cb.getComponent(
-                playerRef, CloneSpawnCounterComponent.getComponentType());
-        if (counter != null) {
-            counter.reset();
-        }
+//        CloneSpawnCounterComponent counter = cb.getComponent(
+//                playerRef, CloneSpawnCounterComponent.getComponentType());
+//        if (counter != null) {
+//            counter.reset();
+//        }
 
         Set<Ref<EntityStore>> alreadyQueued = new HashSet<>();
 
@@ -232,7 +215,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
             for (Ref<EntityStore> otherPlayerRef : nearbyPlayers.getPlayers()) {
                 if (!alreadyQueued.add(otherPlayerRef)) continue;
                 RewindService.RewindResult result = RewindService.triggerRewind(
-                        otherPlayerRef, cb, world, rewindSeconds, this.clampToAvailable, this.playbackSpeed);
+                        otherPlayerRef, cb, world, rewindSeconds, clampToAvailable, GameConstants.playbackSpeed);
                 if (result instanceof RewindService.RewindResult.Success) {
                     HyStuck.get().getLogger().at(Level.INFO).log(
                             "[Rewind] Also rewound player ref=%s", otherPlayerRef);
@@ -251,7 +234,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
         HyStuck.get().getLogger().at(Level.INFO).log(
                 "[RewindExecuteInteraction] Player rewinded for %.1fs", rewindSeconds);
 
-        consumeItemCost(context, cb, playerRef);
+        consumeItemCost(context, cb);
 
         triggerCooldown(cooldownHandler);
 
@@ -262,34 +245,35 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
      * Starts the configured cooldown on the handler when {@link #cooldown} is set.
      */
     private void triggerCooldown(@Nonnull CooldownHandler cooldownHandler) {
-        if (this.cooldown == null || this.cooldown.cooldown <= 0.0F) return;
-        String id = this.cooldown.cooldownId != null ? this.cooldown.cooldownId : "rewind_cooldown";
+        if (cooldown == null || cooldown.cooldown <= 0.0F) return;
+        String id = cooldown.cooldownId != null ? cooldown.cooldownId : "rewind_cooldown";
         CooldownHandler.Cooldown cd = cooldownHandler.getCooldown(
-                id, this.cooldown.cooldown,
-                this.cooldown.chargeTimes != null ? this.cooldown.chargeTimes : new float[0],
-                true, this.cooldown.interruptRecharge);
-        cd.setCooldownMax(this.cooldown.cooldown);
-        cd.deductCharge();
+                id, cooldown.cooldown,
+                cooldown.chargeTimes != null ? cooldown.chargeTimes : new float[0],
+                true, cooldown.interruptRecharge);
+        if (cd != null) {
+            cd.setCooldownMax(cooldown.cooldown);
+            cd.deductCharge();
+        }
     }
 
     /**
      * Consumes stack quantity or durability from the held item when configured.
      */
     private void consumeItemCost(@Nonnull InteractionContext context,
-                                 @Nonnull CommandBuffer<EntityStore> cb,
-                                 @Nonnull Ref<EntityStore> ref) {
+                                 @Nonnull CommandBuffer<EntityStore> cb) {
         ItemStack heldItem = context.getHeldItem();
         if (heldItem == null) return;
 
-        if (this.consumeItem) {
+        if (GameConstants.consumeItem) {
             if (heldItem.getQuantity() > 1) {
                 context.setHeldItem(heldItem.withQuantity(heldItem.getQuantity() - 1));
             } else {
                 ItemContainer container = context.getHeldItemContainer();
                 if (container != null) container.removeItemStackFromSlot(context.getHeldItemSlot(), 1);
             }
-        } else if (this.durabilityCost > 0.0) {
-            ItemStack newItem = heldItem.withIncreasedDurability(-this.durabilityCost);
+        } else if (GameConstants.durabilityCost > 0.0) {
+            ItemStack newItem = heldItem.withIncreasedDurability(-GameConstants.durabilityCost);
             ItemContainer container = context.getHeldItemContainer();
             if (container != null) {
                 ItemStackSlotTransaction tx = container.setItemStackForSlot(
@@ -313,7 +297,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
      */
     @Override
     public boolean needsRemoteSync() {
-        return this.cooldown != null || super.needsRemoteSync();
+        return cooldown != null || super.needsRemoteSync();
     }
 
     /**
@@ -322,8 +306,8 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
     @Nonnull
     @Override
     public String toString() {
-        return "RewindExecuteInteraction{maxChargeTime=" + maxChargeTime
-                + ", maxRewindSeconds=" + maxRewindSeconds
+        return "RewindExecuteInteraction{maxChargeTime=" + GameConstants.maxChargeTime +
+                ", maxRewindSeconds=" + GameConstants.maxRewindSeconds
                 + ", clampToAvailable=" + clampToAvailable
                 + "} " + super.toString();
     }
@@ -336,32 +320,32 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
                 .documentation("Unified Rewind + Paradox clone spawn interaction.")
 
                 .appendInherited(new KeyedCodec<>("MaxChargeTime", Codec.FLOAT),
-                        (i, v) -> i.maxChargeTime = v, i -> i.maxChargeTime,
-                        (i, p) -> i.maxChargeTime = p.maxChargeTime).documentation("Maximum charge duration").add()
+                        (i, v) -> GameConstants.maxChargeTime = v, i -> GameConstants.maxChargeTime,
+                        (i, p) -> GameConstants.maxChargeTime = GameConstants.maxChargeTime).documentation("Maximum charge duration").add()
 
                 .appendInherited(new KeyedCodec<>("MaxRewindSeconds", Codec.FLOAT),
-                        (i, v) -> i.maxRewindSeconds = v, i -> i.maxRewindSeconds,
-                        (i, p) -> i.maxRewindSeconds = p.maxRewindSeconds).documentation("Maximum rewind duration").add()
+                        (i, v) -> GameConstants.maxRewindSeconds = v, i -> GameConstants.maxRewindSeconds,
+                        (i, p) -> GameConstants.maxRewindSeconds = GameConstants.maxRewindSeconds).documentation("Maximum rewind duration").add()
 
                 .appendInherited(new KeyedCodec<>("ClampToAvailable", Codec.BOOLEAN),
-                        (i, v) -> i.clampToAvailable = v, i -> i.clampToAvailable,
-                        (i, p) -> i.clampToAvailable = p.clampToAvailable).documentation("Clamp rewind to available history").add()
+                        (i, v) -> clampToAvailable = v, i -> clampToAvailable,
+                        (i, p) -> clampToAvailable = clampToAvailable).documentation("Clamp rewind to available history").add()
 
                 .appendInherited(new KeyedCodec<>("DurabilityCost", Codec.DOUBLE),
-                        (i, v) -> i.durabilityCost = v, i -> i.durabilityCost,
-                        (i, p) -> i.durabilityCost = p.durabilityCost).documentation("Durability consumed").add()
+                        (i, v) -> GameConstants.durabilityCost = v, i -> GameConstants.durabilityCost,
+                        (i, p) -> GameConstants.durabilityCost = GameConstants.durabilityCost).documentation("Durability consumed").add()
 
                 .appendInherited(new KeyedCodec<>("ConsumeItem", Codec.BOOLEAN),
-                        (i, v) -> i.consumeItem = v, i -> i.consumeItem,
-                        (i, p) -> i.consumeItem = p.consumeItem).documentation("Whether to consume item").add()
+                        (i, v) -> GameConstants.consumeItem = v, i -> GameConstants.consumeItem,
+                        (i, p) -> GameConstants.consumeItem = GameConstants.consumeItem).documentation("Whether to consume item").add()
 
                 .appendInherited(new KeyedCodec<>("Cooldown", RootInteraction.COOLDOWN_CODEC),
-                        (i, v) -> i.cooldown = v, i -> i.cooldown,
-                        (i, p) -> i.cooldown = p.cooldown).documentation("Cooldown triggered").add()
+                        (i, v) -> cooldown = v, i -> cooldown,
+                        (i, p) -> cooldown = cooldown).documentation("Cooldown triggered").add()
 
                 .appendInherited(new KeyedCodec<>("PlaybackSpeed", Codec.FLOAT),
-                        (i, v) -> i.playbackSpeed = v, i -> i.playbackSpeed,
-                        (i, p) -> i.playbackSpeed = p.playbackSpeed).documentation("Playback speed multiplier").add();
+                        (i, v) -> GameConstants.playbackSpeed = v, i -> GameConstants.playbackSpeed,
+                        (i, p) -> GameConstants.playbackSpeed = GameConstants.playbackSpeed).documentation("Playback speed multiplier").add();
 
         CODEC = b.build();
     }

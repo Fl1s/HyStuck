@@ -1,5 +1,6 @@
 package org.hystuck.service;
 
+import com.hypixel.hytale.builtin.tagset.config.NPCGroup;
 import com.hypixel.hytale.component.AddReason;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Holder;
@@ -75,15 +76,6 @@ public final class CloneService {
             return new SpawnResult.NoHistory();
         }
 
-        CloneTimelineBufferComponent timeline = cb.getComponent(
-                playerRef, CloneTimelineBufferComponent.getComponentType());
-        if (timeline != null) {
-            long startTick = frames.getFirst().tickNumber();
-            long endTick = frames.getLast().tickNumber();
-            timeline.record(startTick, endTick, frames,
-                    HyStuck.get().getPositionSampleIntervalTicks());
-        }
-
         TransformComponent transform = cb.getComponent(playerRef, TransformComponent.getComponentType());
         HeadRotation headRotation = cb.getComponent(playerRef, HeadRotation.getComponentType());
 
@@ -98,7 +90,7 @@ public final class CloneService {
 
         long endTick = currentTick + GameConstants.secondsToTicks(seconds);
 
-        int sampleInterval = HyStuck.get().getPositionSampleIntervalTicks();
+        int sampleInterval = GameConstants.positionSampleIntervalTicks;
 
         CloneComponent cloneComponent =
                 new CloneComponent(frames, endTick, sampleInterval);
@@ -107,7 +99,7 @@ public final class CloneService {
 
         PlayerRecordingComponent.Frame firstFrame = frames.getFirst();
 
-        int spawnIndex = nextSpawnIndex(cb, playerRef);;
+        int spawnIndex = nextSpawnIndex(cb, playerRef);
 
         if (spawnCloneEntity(cb, spawnPos, spawnRot, headRot, playerModel, cloneComponent,
                 playerRef, firstFrame, spawnIndex) == null) {
@@ -120,35 +112,6 @@ public final class CloneService {
                 spawnPos.getX(), spawnPos.getY(), spawnPos.getZ(), frames.size(), seconds);
 
         return new SpawnResult.Success(seconds);
-    }
-
-    public static void spawnHistoricalClone(@Nonnull Ref<EntityStore> playerRef,
-                                            @Nonnull CommandBuffer<EntityStore> cb,
-                                            @Nonnull World world,
-                                            @Nonnull List<PlayerRecordingComponent.Frame> frames,
-                                            int sampleInterval) {
-        if (frames.isEmpty()) return;
-
-        TransformComponent transform = cb.getComponent(
-                playerRef, TransformComponent.getComponentType());
-        HeadRotation headRotation = cb.getComponent(
-                playerRef, HeadRotation.getComponentType());
-        if (transform == null || headRotation == null) return;
-
-        long endTick = world.getTick() + GameConstants.secondsToTicks(
-                frames.size() / (float) GameConstants.TICKS_PER_SECOND);
-
-        CloneComponent cloneComponent = new CloneComponent(frames, endTick, sampleInterval);
-        ModelComponent playerModel = cb.getComponent(playerRef, ModelComponent.getComponentType());
-        PlayerRecordingComponent.Frame firstFrame = frames.getFirst();
-
-        int spawnIndex = nextSpawnIndex(cb, playerRef);
-
-        spawnCloneEntity(cb,
-                firstFrame.position().clone(),
-                firstFrame.rotation().clone(),
-                firstFrame.headRotation().clone(),
-                playerModel, cloneComponent, playerRef, firstFrame, spawnIndex);
     }
 
     /**

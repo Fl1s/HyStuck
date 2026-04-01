@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
 
 import javax.annotation.Nonnull;
+import java.util.logging.Level;
 
 public class CloneSpawnCounterComponent implements Component<EntityStore> {
 
@@ -25,7 +26,13 @@ public class CloneSpawnCounterComponent implements Component<EntityStore> {
         nextSpawnIndex = 0;
     }
 
-    public int nextAndIncrement() { return nextSpawnIndex++; }
+    public int nextAndIncrement() {
+        int current = nextSpawnIndex;
+        nextSpawnIndex++;
+        HyStuck.get().getLogger().at(Level.INFO).log("nextSpawnIndex: " + current + " -> " + nextSpawnIndex);
+        return current;
+    }
+
     public int getCurrent() { return nextSpawnIndex; }
 
     @Nonnull

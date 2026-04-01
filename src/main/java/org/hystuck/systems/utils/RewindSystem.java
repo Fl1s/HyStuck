@@ -20,6 +20,8 @@ import com.hypixel.hytale.server.core.entity.entities.player.movement.MovementMa
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathSystems;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsModule;
@@ -84,6 +86,12 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
             applyStats(entityRef, store, dest.stats());
 
             cb.removeComponent(entityRef, RewindStateComponent.getComponentType());
+
+            DeathComponent deathComp = store.getComponent(
+                    entityRef, DeathComponent.getComponentType());
+            if (deathComp != null) {
+                cb.removeComponent(entityRef, DeathComponent.getComponentType());
+            }
 
             Ref<EntityStore> trackerOwner = rewindState.getTrackerOwner();
             if (trackerOwner != null && trackerOwner.isValid()) {
