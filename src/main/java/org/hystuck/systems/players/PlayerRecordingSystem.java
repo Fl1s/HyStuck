@@ -9,7 +9,7 @@ import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.math.vector.Vector3f;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
-import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
@@ -18,15 +18,26 @@ import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsModule;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import org.hystuck.components.InventorySnapshot;
 import org.hystuck.components.PlayerRecordingComponent;
 import org.hystuck.components.RewindStateComponent;
 
 import javax.annotation.Nonnull;
 
+/**
+ * Records player {@link PlayerRecordingComponent.Frame}s while not rewinding.
+ */
 public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
+
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    public PlayerRecordingSystem() {
+    }
 
     private Query<EntityStore> query;
 
+    /**
+     * @return players with recording, transform, and head rotation
+     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
@@ -34,6 +45,7 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
             query = Query.and(
                     PlayerRecordingComponent.getComponentType(),
                     PlayerRef.getComponentType(),
+                    Player.getComponentType(),
                     TransformComponent.getComponentType(),
                     HeadRotation.getComponentType()
             );
@@ -41,11 +53,23 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
         return query;
     }
 
+    /**
+     * @return {@code false} (single-threaded)
+     */
     @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {
         return false;
     }
 
+    /**
+     * Appends a {@link PlayerRecordingComponent.Frame} when not rewinding.
+     *
+     * @param dt    delta seconds
+     * @param index entity index in the chunk
+     * @param chunk archetype chunk
+     * @param store entity store
+     * @param cb    command buffer
+     */
     @Override
     public void tick(float dt, int index,
                      @Nonnull ArchetypeChunk<EntityStore> chunk,
@@ -55,6 +79,7 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
         if (chunk.getComponent(index, RewindStateComponent.getComponentType()) != null) return;
 
         PlayerRecordingComponent recording = chunk.getComponent(index, PlayerRecordingComponent.getComponentType());
+        Player player = chunk.getComponent(index, Player.getComponentType());
         TransformComponent transform = chunk.getComponent(index, TransformComponent.getComponentType());
         HeadRotation headRotation = chunk.getComponent(index, HeadRotation.getComponentType());
         if (recording == null || transform == null || headRotation == null) return;
@@ -67,6 +92,8 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
 
         MovementStatesComponent movComp = chunk.getComponent(index, MovementStatesComponent.getComponentType());
         boolean onGround = true;
+        boolean walking = false;
+        boolean running = false;
         boolean inFluid = false;
         boolean sprinting = false;
         boolean crouching = false;
@@ -96,6 +123,8 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
         if (movComp != null) {
             MovementStates states = movComp.getMovementStates();
             onGround = states.onGround;
+            walking = states.walking;
+            running = states.running;
             inFluid = states.inFluid;
             sprinting = states.sprinting;
             crouching = states.crouching;
@@ -104,7 +133,9 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
             jumping = states.jumping;
         }
 
-        ItemStack heldItem = null;
+        InventorySnapshot inventory = player != null
+                ? InventorySnapshot.capture(player)
+                : InventorySnapshot.empty();
 
         recording.maybeSample(
                 worldTick,
@@ -112,6 +143,8 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
                 rotation,
                 headRot,
                 onGround,
+                walking,
+                running,
                 inFluid,
                 sprinting,
                 crouching,
@@ -121,8 +154,8 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
                 maxHealth,
                 stamina,
                 maxStamina,
-                heldItem,
-                jumping
+                jumping,
+                inventory
         );
     }
 }

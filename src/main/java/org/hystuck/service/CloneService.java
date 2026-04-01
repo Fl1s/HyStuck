@@ -1,33 +1,55 @@
 package org.hystuck.service;
 
+import com.hypixel.hytale.builtin.tagset.config.NPCGroup;
 import com.hypixel.hytale.component.AddReason;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Holder;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.math.vector.Vector3f;
+import com.hypixel.hytale.server.npc.NPCPlugin;
+import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.*;
 import com.hypixel.hytale.server.core.modules.entity.player.PlayerSkinComponent;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsModule;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.role.Role;
+import com.hypixel.hytale.server.npc.systems.NPCDeathSystems;
+import org.hystuck.GameConstants;
 import org.hystuck.HyStuck;
-import org.hystuck.components.CloneComponent;
-import org.hystuck.components.PlayerRecordingComponent;
+import org.hystuck.components.*;
+import org.hystuck.util.CloneInventoryUtil;
+import org.hystuck.util.EntityStatUtil;
 
 import javax.annotation.Nonnull;
 import java.util.List;
 import java.util.logging.Level;
 
+/**
+ * Spawns a paradox clone entity that replays recent {@link PlayerRecordingComponent.Frame}s via {@link CloneComponent}.
+ */
 public final class CloneService {
 
     private CloneService() {
     }
 
+    /**
+     * Builds a {@link CloneComponent} from the player's recording, spawns a clone entity at the player's
+     * pose, and attaches appearance/movement components copied from the player when available.
+     *
+     * @param playerRef player entity
+     * @param cb        command buffer used for reads and {@code addEntity}
+     * @param world     world providing the current tick for frame extraction
+     * @param seconds   playback window to pull from history
+     * @return spawn outcome; {@link SpawnResult.Success} carries the requested duration when accepted
+     */
     @Nonnull
     public static SpawnResult spawnClone(@Nonnull Ref<EntityStore> playerRef,
                                          @Nonnull CommandBuffer<EntityStore> cb,
@@ -49,8 +71,7 @@ public final class CloneService {
 
         long currentTick = world.getTick();
         List<PlayerRecordingComponent.Frame> frames = recording.extractPlaybackFrames(seconds, currentTick);
-
-        if (frames.isEmpty()) {
+        if (frames == null || frames.isEmpty()) {
             return new SpawnResult.NoHistory();
         }
 
@@ -66,17 +87,21 @@ public final class CloneService {
         Vector3f headRot = headRotation.getRotation().clone();
 
 
-        long endTick = currentTick + (long) (seconds * 30.0F);
+        long endTick = currentTick + GameConstants.secondsToTicks(seconds);
 
-        int sampleInterval = HyStuck.get().getPositionSampleIntervalTicks();
+        int sampleInterval = GameConstants.positionSampleIntervalTicks;
 
         CloneComponent cloneComponent =
                 new CloneComponent(frames, endTick, sampleInterval);
 
         ModelComponent playerModel = cb.getComponent(playerRef, ModelComponent.getComponentType());
 
-        Ref<EntityStore> cloneRef = spawnCloneEntity(cb, spawnPos, spawnRot, headRot, playerModel, cloneComponent, playerRef);
-        if (cloneRef == null) {
+        PlayerRecordingComponent.Frame firstFrame = frames.getFirst();
+
+        int spawnIndex = nextSpawnIndex(cb, playerRef);
+
+        if (spawnCloneEntity(cb, spawnPos, spawnRot, headRot, playerModel, cloneComponent,
+                playerRef, firstFrame, spawnIndex) == null) {
             HyStuck.get().getLogger().at(Level.WARNING).log("[ParadoxClone] Failed to spawn clone entity");
             return new SpawnResult.SpawnFailed();
         }
@@ -88,13 +113,20 @@ public final class CloneService {
         return new SpawnResult.Success(seconds);
     }
 
+    /**
+     * Assembles a holder with transform, model, skin, and clone playback state, then spawns it into the world.
+     *
+     * @return reference to the new entity, or {@code null} if spawn failed
+     */
     private static Ref<EntityStore> spawnCloneEntity(@Nonnull CommandBuffer<EntityStore> cb,
                                                      @Nonnull Vector3d position,
                                                      @Nonnull Vector3f rotation,
                                                      @Nonnull Vector3f headRotation,
                                                      ModelComponent playerModel,
                                                      CloneComponent cloneComponent,
-                                                     @Nonnull Ref<EntityStore> playerRef) {
+                                                     @Nonnull Ref<EntityStore> playerRef,
+                                                     @Nonnull PlayerRecordingComponent.Frame firstFrame,
+                                                     int spawnIndex) {
 
         Holder<EntityStore> holder = EntityStore.REGISTRY.newHolder();
 
@@ -103,6 +135,28 @@ public final class CloneService {
                 new TransformComponent(position.clone(), rotation.clone()));
         holder.addComponent(HeadRotation.getComponentType()
                 , new HeadRotation(headRotation.clone()));
+        holder.addComponent(EffectControllerComponent.getComponentType(),
+                new EffectControllerComponent());
+        holder.addComponent(MovementStatesComponent.getComponentType(),
+                new MovementStatesComponent());
+        holder.addComponent(CloneComponent.getComponentType(),
+                cloneComponent);
+        holder.addComponent(NetworkId.getComponentType(),
+                new NetworkId(cb.getExternalData().takeNextNetworkId()));
+
+        CloneInventoryUtil.addInventoryToHolder(holder, firstFrame.inventory());
+
+        holder.ensureComponent(UUIDComponent.getComponentType());
+
+
+        NPCEntity npc = new NPCEntity();
+        npc.setRoleName("Test_Beacon_Player");
+
+        if (NPCEntity.getComponentType() != null) {
+            holder.addComponent(NPCEntity.getComponentType(), npc);
+        }
+        holder.addComponent(CloneLineageComponent.getComponentType(),
+                new CloneLineageComponent(playerRef, spawnIndex));
 
         if (playerModel != null) {
             holder.addComponent(ModelComponent.getComponentType(),
@@ -116,7 +170,6 @@ public final class CloneService {
             holder.addComponent(Velocity.getComponentType(), new Velocity());
         }
 
-
         PlayerSkinComponent playerSkin = cb.getComponent(playerRef,
                 PlayerSkinComponent.getComponentType());
         if (playerSkin != null) {
@@ -124,29 +177,56 @@ public final class CloneService {
                     (PlayerSkinComponent) playerSkin.clone());
         }
 
-        holder.addComponent(EffectControllerComponent.getComponentType(),
-                new EffectControllerComponent());
-        holder.addComponent(MovementStatesComponent.getComponentType(),
-                new MovementStatesComponent());
-        holder.addComponent(CloneComponent.getComponentType(),
-                cloneComponent);
-        holder.addComponent(NetworkId.getComponentType(),
-                new NetworkId(cb.getExternalData().takeNextNetworkId()));
+        EntityStatMap playerStatMap = cb.getComponent(playerRef,
+                EntityStatsModule.get().getEntityStatMapComponentType());
+        if (playerStatMap != null) {
+            EntityStatMap cloneStats = playerStatMap.clone();
+            EntityStatUtil.setHealthStaminaAbsolute(cloneStats, firstFrame.health(), firstFrame.stamina());
+            holder.addComponent(EntityStatsModule.get().getEntityStatMapComponentType(), cloneStats);
+        }
 
-        holder.ensureComponent(UUIDComponent.getComponentType());
+        HyStuck.get().getLogger().at(Level.WARNING).log("[ParadoxClone] SpawnCloneEntity works!");
         return cb.addEntity(holder, AddReason.SPAWN);
     }
 
+    private static int nextSpawnIndex(@Nonnull CommandBuffer<EntityStore> cb,
+                                      @Nonnull Ref<EntityStore> playerRef) {
+        CloneSpawnCounterComponent counter = cb.getComponent(
+                playerRef, CloneSpawnCounterComponent.getComponentType());
+        if (counter == null) return 0;
+        return counter.nextAndIncrement();
+    }
+
+    /**
+     * Outcome of {@link #spawnClone(Ref, CommandBuffer, World, float)}.
+     */
     public sealed interface SpawnResult {
+        /**
+         * Clone entity was created; value is the playback duration in seconds.
+         *
+         * @param durationSeconds applied clone playback window in seconds
+         */
         record Success(float durationSeconds) implements SpawnResult {
         }
 
+        /**
+         * No recording or no extractable frames for the requested window.
+         */
         record NoHistory() implements SpawnResult {
         }
 
+        /**
+         * Recording does not cover the requested seconds.
+         *
+         * @param available seconds of recording present
+         * @param requested seconds requested for playback
+         */
         record InsufficientHistory(float available, float requested) implements SpawnResult {
         }
 
+        /**
+         * Holder build or required components missing.
+         */
         record SpawnFailed() implements SpawnResult {
         }
     }

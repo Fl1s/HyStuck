@@ -1,0 +1,18 @@
+{
+  "Name": "You",
+  "Type": "Generic",
+  "MotionController": {
+    "Type": "Nothing"
+  },
+  "BodyMotion": {
+    "Type": "Nothing"
+  },
+  "HeadMotion": {
+    "Type": "Nothing"
+  },
+  "Instruction": {
+    "Type": "Nothing"
+  },
+  "PickupDropOnDeath": false,
+  "DropListId": null
+}

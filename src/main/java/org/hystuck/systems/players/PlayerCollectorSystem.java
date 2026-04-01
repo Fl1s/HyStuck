@@ -9,14 +9,24 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.PositionHistoryComponent;
-import org.hystuck.systems.buffers.PlayerBuffer;
+import org.hystuck.systems.buffers.SpatialTickBuffer;
 
 import javax.annotation.Nonnull;
 
+/**
+ * Pushes player positions into {@link SpatialTickBuffer} for targeting.
+ */
 public class PlayerCollectorSystem extends EntityTickingSystem<EntityStore> {
+
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    public PlayerCollectorSystem() {
+    }
 
     private Query<EntityStore> query;
 
+    /**
+     * @return players with transform and position history (player channel for spatial queries)
+     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
@@ -30,11 +40,23 @@ public class PlayerCollectorSystem extends EntityTickingSystem<EntityStore> {
         return query;
     }
 
+    /**
+     * @return {@code false} (single-threaded)
+     */
     @Override
     public boolean isParallel(int a, int b) {
         return false;
     }
 
+    /**
+     * Registers the player's position in {@link SpatialTickBuffer}.
+     *
+     * @param dt    delta seconds
+     * @param index entity index in the chunk
+     * @param chunk archetype chunk
+     * @param store entity store
+     * @param cb    command buffer
+     */
     @Override
     public void tick(float dt, int index,
                      @Nonnull ArchetypeChunk<EntityStore> chunk,
@@ -45,7 +67,7 @@ public class PlayerCollectorSystem extends EntityTickingSystem<EntityStore> {
         if (transform == null) return;
 
         long currentTick = store.getExternalData().getWorld().getTick();
-        PlayerBuffer.resetIfNeeded(currentTick);
-        PlayerBuffer.add(chunk.getReferenceTo(index), transform.getPosition().clone());
+        SpatialTickBuffer.resetIfNeeded(currentTick);
+        SpatialTickBuffer.addPlayer(chunk.getReferenceTo(index), transform.getPosition().clone());
     }
 }

@@ -22,27 +22,50 @@ import org.hystuck.components.RewindStateComponent;
 
 import javax.annotation.Nonnull;
 
+/**
+ * Samples {@link PositionHistoryComponent} each tick for entities without an active rewind.
+ */
 public class PositionHistorySystem extends EntityTickingSystem<EntityStore> {
+
+    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    public PositionHistorySystem() {
+    }
 
     private Query<EntityStore> query;
 
+    /**
+     * @return entities with position history and transform (movement sampling targets)
+     */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
         if (this.query == null) {
             this.query = Query.and(
                     PositionHistoryComponent.getComponentType(),
-                    TransformComponent.getComponentType()
+                    TransformComponent.getComponentType(),
+                    HeadRotation.getComponentType()
             );
         }
         return this.query;
     }
 
+    /**
+     * @return {@code false} (single-threaded)
+     */
     @Override
     public boolean isParallel(int archetypeChunkSize, int taskCount) {
         return false;
     }
 
+    /**
+     * Samples pose, velocity, movement flags, and stats into {@link PositionHistoryComponent} when not rewinding.
+     *
+     * @param dt    delta seconds
+     * @param index entity index in the chunk
+     * @param chunk archetype chunk
+     * @param store entity store
+     * @param cb    command buffer
+     */
     @Override
     public void tick(float dt, int index,
                      @Nonnull ArchetypeChunk<EntityStore> chunk,
