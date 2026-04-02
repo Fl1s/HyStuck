@@ -1,30 +1,29 @@
 package org.hystuck.service;
 
-import com.hypixel.hytale.builtin.tagset.config.NPCGroup;
 import com.hypixel.hytale.component.AddReason;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Holder;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.math.vector.Vector3f;
-import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.*;
 import com.hypixel.hytale.server.core.modules.entity.player.PlayerSkinComponent;
+import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsModule;
-import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.role.Role;
-import com.hypixel.hytale.server.npc.systems.NPCDeathSystems;
+import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import org.hystuck.GameConstants;
 import org.hystuck.HyStuck;
-import org.hystuck.components.*;
+import org.hystuck.components.CloneComponent;
+import org.hystuck.components.CloneLineageComponent;
+import org.hystuck.components.CloneSpawnCounterComponent;
+import org.hystuck.components.PlayerRecordingComponent;
 import org.hystuck.util.CloneInventoryUtil;
 import org.hystuck.util.EntityStatUtil;
 

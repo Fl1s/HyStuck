@@ -21,10 +21,9 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import org.hystuck.GameConstants;
 import org.hystuck.HyStuck;
-import org.hystuck.components.PositionHistoryComponent;
-import org.hystuck.components.RewindStateComponent;
-import org.hystuck.components.RewindTrackerComponent;
+import org.hystuck.components.*;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -58,11 +57,11 @@ public final class RewindService {
      * Queues rewind via a {@link CommandBuffer} so the rewind component is applied with other deferred changes.
      * Playback speed is normal ({@code 1.0}).
      *
-     * @param ref               entity to rewind
-     * @param commandBuffer     buffer used both as accessor and for {@code addComponent}
-     * @param world             world providing the current tick
-     * @param seconds           requested rewind duration in seconds
-     * @param clampToAvailable  if true and history is shorter than requested, rewinds by the available span when possible
+     * @param ref              entity to rewind
+     * @param commandBuffer    buffer used both as accessor and for {@code addComponent}
+     * @param world            world providing the current tick
+     * @param seconds          requested rewind duration in seconds
+     * @param clampToAvailable if true and history is shorter than requested, rewinds by the available span when possible
      * @return outcome
      */
     @Nonnull
@@ -73,12 +72,12 @@ public final class RewindService {
     /**
      * Queues rewind via a {@link CommandBuffer} with optional clamping and playback speed scaling.
      *
-     * @param ref               entity to rewind
-     * @param commandBuffer     buffer used both as accessor and for {@code addComponent}
-     * @param world             world providing the current tick
-     * @param seconds           requested rewind duration in seconds
-     * @param clampToAvailable  if true, may shorten duration to stored history
-     * @param playbackSpeed     values {@code > 1} play the path faster (larger tick steps per world tick)
+     * @param ref              entity to rewind
+     * @param commandBuffer    buffer used both as accessor and for {@code addComponent}
+     * @param world            world providing the current tick
+     * @param seconds          requested rewind duration in seconds
+     * @param clampToAvailable if true, may shorten duration to stored history
+     * @param playbackSpeed    values {@code > 1} play the path faster (larger tick steps per world tick)
      * @return outcome
      */
     @Nonnull
@@ -91,13 +90,13 @@ public final class RewindService {
      * to {@code trackerOwner}'s {@link RewindTrackerComponent} (increment on queue, decrement on completion in
      * {@link org.hystuck.systems.utils.RewindSystem}).
      *
-     * @param ref               entity to rewind
-     * @param cb                command buffer for deferred component changes
-     * @param world             world providing the current tick
-     * @param seconds           requested rewind duration in seconds
-     * @param clampToAvailable  if true, may shorten duration to stored history
-     * @param playbackSpeed     values {@code > 1} advance the path faster per world tick
-     * @param trackerOwner      entity whose tracker is updated for concurrent rewind bookkeeping
+     * @param ref              entity to rewind
+     * @param cb               command buffer for deferred component changes
+     * @param world            world providing the current tick
+     * @param seconds          requested rewind duration in seconds
+     * @param clampToAvailable if true, may shorten duration to stored history
+     * @param playbackSpeed    values {@code > 1} advance the path faster per world tick
+     * @param trackerOwner     entity whose tracker is updated for concurrent rewind bookkeeping
      * @return outcome
      */
     @Nonnull
@@ -164,14 +163,30 @@ public final class RewindService {
                         if (commandBuffer != null) {
                             commandBuffer.addComponent(ref, RewindStateComponent.getComponentType(), rewindState);
                             if (trackerOwner != null) {
-                                RewindTrackerComponent tracker = commandBuffer.getComponent(
-                                        trackerOwner, RewindTrackerComponent.getComponentType());
-                                if (tracker != null) tracker.increment();
+                                RewindTrackerComponent tracker = commandBuffer.getComponent(trackerOwner, RewindTrackerComponent.getComponentType());
+                                if (tracker != null) {
+                                    tracker.increment();
+                                }
+                            }
+
+                            BlockHistoryComponent blockHistory = accessor.getComponent(ref, BlockHistoryComponent.getComponentType());
+                            if (blockHistory != null) {
+                                long rewindTicks = GameConstants.secondsToTicks(seconds);
+                                List<BlockHistoryComponent.BlockDelta> newestFirst = blockHistory.collectWindowNewestFirst(currentTick, rewindTicks);
+                                if (!newestFirst.isEmpty()) {
+                                    blockHistory.beginRollback();
+                                    blockHistory.endRollback();
+                                    commandBuffer.addComponent(ref, BlockRewindStateComponent.getComponentType(), new BlockRewindStateComponent(newestFirst, currentTick, rewindTicks));
+                                }
                             }
                         }
 
                         applyRewindEffect(ref, accessor, playerRef, seconds);
-//                        history.clearHistory();
+                        if (trackerOwner != null && trackerOwner.isValid()) {
+                            PlayerRef trackerPlayer = accessor.getComponent(trackerOwner, PlayerRef.getComponentType());
+                            applyTimeEffect(trackerOwner, accessor, trackerPlayer, seconds);
+                        }
+
                         return new RewindResult.Success(seconds);
                     } else {
                         return new RewindResult.PathCalculationFailed();
@@ -211,6 +226,35 @@ public final class RewindService {
     }
 
     /**
+     * Refreshes the {@code Rewind} entity effect and plays the rewind SFX to the player when present.
+     *
+     * @param duration logical rewind duration passed to the effect
+     */
+    private static void applyTimeEffect(@Nonnull Ref<EntityStore> ref, @Nonnull ComponentAccessor<EntityStore> accessor, @Nullable PlayerRef playerRef, float duration) {
+        EffectControllerComponent effectController = accessor.getComponent(ref, EffectControllerComponent.getComponentType());
+        if (effectController == null) {
+            HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] No EffectControllerComponent on entity");
+        } else {
+            IndexedLookupTableAssetMap<String, EntityEffect> assetMap = EntityEffect.getAssetMap();
+            int effectIndex = assetMap.getIndex("Time");
+            EntityEffect rewindEffect = assetMap.getAsset(effectIndex);
+            if (rewindEffect == null) {
+                HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] Time effect asset not found");
+            } else {
+                if (effectIndex >= 0) {
+                    effectController.removeEffect(ref, effectIndex, accessor);
+                }
+
+                effectController.addEffect(ref, effectIndex, rewindEffect, duration, OverlapBehavior.OVERWRITE, accessor);
+//                if (playerRef != null) {
+//                    SoundUtil.playSoundEvent2dToPlayer(playerRef, SoundEvent.getAssetMap().getIndex("SFX_Rewind"), SoundCategory.SFX, 3.0F, 1.0F);
+//                }
+
+            }
+        }
+    }
+
+    /**
      * Maps a {@link RewindResult} to a short player-facing or log-friendly message.
      *
      * @param result outcome of {@link #triggerRewind}
@@ -219,8 +263,7 @@ public final class RewindService {
     @Nonnull
     public static String getErrorMessage(@Nonnull RewindResult result) {
         return switch (result) {
-            case RewindResult.Success s ->
-                    "Rewinding " + String.format("%.1f", s.rewindSeconds()) + " seconds...";
+            case RewindResult.Success s -> "Rewinding " + String.format("%.1f", s.rewindSeconds()) + " seconds...";
             case RewindResult.AlreadyRewinding ignored -> "Already rewinding!";
             case RewindResult.NoHistory ignored -> "No position history available.";
             case RewindResult.InsufficientHistory ih ->
@@ -242,11 +285,15 @@ public final class RewindService {
         record Success(float rewindSeconds) implements RewindResult {
         }
 
-        /** Entity already has a {@link RewindStateComponent}. */
+        /**
+         * Entity already has a {@link RewindStateComponent}.
+         */
         record AlreadyRewinding() implements RewindResult {
         }
 
-        /** Missing {@link PositionHistoryComponent}. */
+        /**
+         * Missing {@link PositionHistoryComponent}.
+         */
         record NoHistory() implements RewindResult {
         }
 
@@ -259,11 +306,15 @@ public final class RewindService {
         record InsufficientHistory(float availableSeconds, float requestedSeconds) implements RewindResult {
         }
 
-        /** Requested seconds {@code <= 0}. */
+        /**
+         * Requested seconds {@code <= 0}.
+         */
         record InvalidDuration() implements RewindResult {
         }
 
-        /** Path builder returned empty (should be rare if history exists). */
+        /**
+         * Path builder returned empty (should be rare if history exists).
+         */
         record PathCalculationFailed() implements RewindResult {
         }
     }

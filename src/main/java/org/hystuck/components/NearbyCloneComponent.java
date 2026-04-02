@@ -18,7 +18,9 @@ public class NearbyCloneComponent implements Component<EntityStore> {
 
     private final List<Ref<EntityStore>> nearbyClones = new ArrayList<>();
 
-    /** Creates an empty nearby-clone list (repopulated each tick). */
+    /**
+     * Creates an empty nearby-clone list (repopulated each tick).
+     */
     public NearbyCloneComponent() {
     }
 
@@ -32,7 +34,9 @@ public class NearbyCloneComponent implements Component<EntityStore> {
         return HyStuck.get().getNearbyCloneComponentType();
     }
 
-    /** Clears the list before repopulating for the current tick. */
+    /**
+     * Clears the list before repopulating for the current tick.
+     */
     public void clear() {
         nearbyClones.clear();
     }

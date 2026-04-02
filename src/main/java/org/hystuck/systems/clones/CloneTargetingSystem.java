@@ -22,11 +22,13 @@ import javax.annotation.Nonnull;
  */
 public class CloneTargetingSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    private Query<EntityStore> query;
+
+    /**
+     * Creates the system; registered from {@link org.hystuck.HyStuck#setup()}.
+     */
     public CloneTargetingSystem() {
     }
-
-    private Query<EntityStore> query;
 
     /**
      * @return players with {@link NearbyCloneComponent} and a transform

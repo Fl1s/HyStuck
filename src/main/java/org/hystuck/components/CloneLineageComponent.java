@@ -26,19 +26,27 @@ public class CloneLineageComponent implements Component<EntityStore> {
         this.spawnIndex = spawnIndex;
     }
 
-    /** @return the player entity this clone belongs to */
-    @Nonnull
-    public Ref<EntityStore> getOwnerPlayerRef() { return ownerPlayerRef; }
-
-    /** @return spawn order index for this clone */
-    public int getSpawnIndex() { return spawnIndex; }
-
     /**
      * @return plugin-registered type for this component
      */
     @Nonnull
     public static ComponentType<EntityStore, CloneLineageComponent> getComponentType() {
         return HyStuck.get().getCloneLineageComponentType();
+    }
+
+    /**
+     * @return the player entity this clone belongs to
+     */
+    @Nonnull
+    public Ref<EntityStore> getOwnerPlayerRef() {
+        return ownerPlayerRef;
+    }
+
+    /**
+     * @return spawn order index for this clone
+     */
+    public int getSpawnIndex() {
+        return spawnIndex;
     }
 
     @Nonnull

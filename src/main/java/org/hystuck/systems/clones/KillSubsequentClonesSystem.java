@@ -20,11 +20,13 @@ import java.util.logging.Level;
  */
 public class KillSubsequentClonesSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    private Query<EntityStore> query;
+
+    /**
+     * Creates the system; registered from {@link org.hystuck.HyStuck#setup()}.
+     */
     public KillSubsequentClonesSystem() {
     }
-
-    private Query<EntityStore> query;
 
     /**
      * @return entities carrying a pending kill-subsequent-clones instruction
@@ -42,7 +44,9 @@ public class KillSubsequentClonesSystem extends EntityTickingSystem<EntityStore>
      * @return {@code false} (single-threaded)
      */
     @Override
-    public boolean isParallel(int a, int b) { return false; }
+    public boolean isParallel(int a, int b) {
+        return false;
+    }
 
     /**
      * Removes the component from the current entity and deletes all later clones for the same owner.
@@ -75,16 +79,16 @@ public class KillSubsequentClonesSystem extends EntityTickingSystem<EntityStore>
                     for (int i = 0; i < cloneChunk.size(); i++) {
                         CloneLineageComponent lineage = cloneChunk.getComponent(
                                 i, CloneLineageComponent.getComponentType());
-                        if (lineage == null){
+                        if (lineage == null) {
                             HyStuck.get().getLogger().at(Level.WARNING).log("[KillSubsequentClonesSystem] Lineage is null");
                             continue;
                         }
-                        if (!lineage.getOwnerPlayerRef().equals(ownerRef)){
+                        if (!lineage.getOwnerPlayerRef().equals(ownerRef)) {
                             HyStuck.get().getLogger().at(Level.WARNING).log("[KillSubsequentClonesSystem] owner == ownerRef");
                             continue;
                         }
-                        if (lineage.getSpawnIndex() <= fromIndex){
-                            HyStuck.get().getLogger().at(Level.WARNING).log("[KillSubsequentClonesSystem] spawnIndex: " +  lineage.getSpawnIndex() + " <= fromIndex: " + fromIndex);
+                        if (lineage.getSpawnIndex() <= fromIndex) {
+                            HyStuck.get().getLogger().at(Level.WARNING).log("[KillSubsequentClonesSystem] spawnIndex: " + lineage.getSpawnIndex() + " <= fromIndex: " + fromIndex);
                             continue;
                         }
 

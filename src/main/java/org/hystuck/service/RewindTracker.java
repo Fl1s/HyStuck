@@ -11,12 +11,16 @@ public final class RewindTracker {
     private RewindTracker() {
     }
 
-    /** Called when a rewind is queued through a {@link com.hypixel.hytale.component.CommandBuffer}. */
+    /**
+     * Called when a rewind is queued through a {@link com.hypixel.hytale.component.CommandBuffer}.
+     */
     public static void increment() {
         activeRewinds++;
     }
 
-    /** Called when a rewind finishes or is torn down. */
+    /**
+     * Called when a rewind finishes or is torn down.
+     */
     public static void decrement() {
         activeRewinds = Math.max(0, activeRewinds - 1);
     }
@@ -30,7 +34,9 @@ public final class RewindTracker {
         return activeRewinds == 0;
     }
 
-    /** Clears the counter (e.g. world unload or tests). */
+    /**
+     * Clears the counter (e.g. world unload or tests).
+     */
     public static void reset() {
         activeRewinds = 0;
     }

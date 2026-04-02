@@ -1,7 +1,7 @@
 {
     "Group": "HyStuck",
     "Name": "Timetables",
-    "Version": "v0.8.1",
+    "Version": "v0.8.2",
     "Description": "A server plugin for Hytale that adds the ability to dynamically travel through time, create paradoxical clones, and just have fun with time!",
     "Authors": [
         {

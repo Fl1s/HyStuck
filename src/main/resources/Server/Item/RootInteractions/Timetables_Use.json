@@ -4,7 +4,7 @@
   ],
   "Cooldown": {
     "Id": "timetables_rewind",
-    "Cooldown": 2.0,
+    "Cooldown": 1.0,
     "SkipCooldownReset": true
   },
   "RequireNewClick": true

@@ -51,6 +51,44 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
      */
     public static boolean clampToAvailable = true;
 
+    static {
+        BuilderCodec.Builder<RewindExecuteInteraction> b = BuilderCodec.builder(
+                        RewindExecuteInteraction.class,
+                        RewindExecuteInteraction::new,
+                        SimpleInstantInteraction.CODEC)
+                .documentation("Unified Rewind + Paradox clone spawn interaction.")
+
+                .appendInherited(new KeyedCodec<>("MaxChargeTime", Codec.FLOAT),
+                        (i, v) -> GameConstants.maxChargeTime = v, i -> GameConstants.maxChargeTime,
+                        (i, p) -> GameConstants.maxChargeTime = GameConstants.maxChargeTime).documentation("Maximum charge duration").add()
+
+                .appendInherited(new KeyedCodec<>("MaxRewindSeconds", Codec.FLOAT),
+                        (i, v) -> GameConstants.maxRewindSeconds = v, i -> GameConstants.maxRewindSeconds,
+                        (i, p) -> GameConstants.maxRewindSeconds = GameConstants.maxRewindSeconds).documentation("Maximum rewind duration").add()
+
+                .appendInherited(new KeyedCodec<>("ClampToAvailable", Codec.BOOLEAN),
+                        (i, v) -> clampToAvailable = v, i -> clampToAvailable,
+                        (i, p) -> clampToAvailable = clampToAvailable).documentation("Clamp rewind to available history").add()
+
+                .appendInherited(new KeyedCodec<>("DurabilityCost", Codec.DOUBLE),
+                        (i, v) -> GameConstants.durabilityCost = v, i -> GameConstants.durabilityCost,
+                        (i, p) -> GameConstants.durabilityCost = GameConstants.durabilityCost).documentation("Durability consumed").add()
+
+                .appendInherited(new KeyedCodec<>("ConsumeItem", Codec.BOOLEAN),
+                        (i, v) -> GameConstants.consumeItem = v, i -> GameConstants.consumeItem,
+                        (i, p) -> GameConstants.consumeItem = GameConstants.consumeItem).documentation("Whether to consume item").add()
+
+                .appendInherited(new KeyedCodec<>("Cooldown", RootInteraction.COOLDOWN_CODEC),
+                        (i, v) -> cooldown = v, i -> cooldown,
+                        (i, p) -> cooldown = cooldown).documentation("Cooldown triggered").add()
+
+                .appendInherited(new KeyedCodec<>("PlaybackSpeed", Codec.FLOAT),
+                        (i, v) -> GameConstants.playbackSpeed = v, i -> GameConstants.playbackSpeed,
+                        (i, p) -> GameConstants.playbackSpeed = GameConstants.playbackSpeed).documentation("Playback speed multiplier").add();
+
+        CODEC = b.build();
+    }
+
     /**
      * Creates a default-configured interaction instance (codec may override fields).
      */
@@ -65,24 +103,15 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
     }
 
     /**
-     * Counts how many targets successfully entered rewind vs skipped (e.g. no history).
-     *
-     * @param rewound number of successful or already-rewinding targets counted as applied
-     * @param skipped targets that could not rewind
-     */
-    private record RewindBatchCounts(int rewound, int skipped) {
-    }
-
-    /**
      * Invokes {@link RewindService#triggerRewind} for each target, skipping duplicates in {@code alreadyQueued}.
      *
-     * @param cb             command buffer for rewind and tracker updates
-     * @param world          world providing the current tick
-     * @param rewindSeconds  requested rewind duration
-     * @param alreadyQueued  refs already scheduled in this batch (deduplication)
-     * @param targets        entities to rewind
-     * @param skippedKind    label for log lines when a target is skipped
-     * @param trackerOwner   entity whose {@link RewindTrackerComponent} counts active rewinds
+     * @param cb            command buffer for rewind and tracker updates
+     * @param world         world providing the current tick
+     * @param rewindSeconds requested rewind duration
+     * @param alreadyQueued refs already scheduled in this batch (deduplication)
+     * @param targets       entities to rewind
+     * @param skippedKind   label for log lines when a target is skipped
+     * @param trackerOwner  entity whose {@link RewindTrackerComponent} counts active rewinds
      * @return counts for logging and success checks
      */
     @Nonnull
@@ -112,6 +141,7 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
         }
         return new RewindBatchCounts(rewound, skipped);
     }
+
     /**
      * @return server-authoritative interaction (charge time and targets resolved on the server)
      */
@@ -130,121 +160,97 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
      * @param cooldownHandler optional cooldown registration
      */
     @Override
-    protected void firstRun(@Nonnull InteractionType type,
-                            @Nonnull InteractionContext context,
-                            @Nonnull CooldownHandler cooldownHandler) {
-
+    protected void firstRun(@Nonnull InteractionType type, @Nonnull InteractionContext context, @Nonnull CooldownHandler cooldownHandler) {
         Ref<EntityStore> playerRef = context.getEntity();
         CommandBuffer<EntityStore> cb = context.getCommandBuffer();
-
         if (cb == null) {
             fail(context);
-            return;
-        }
-
-        Player playerComponent = cb.getComponent(playerRef, Player.getComponentType());
-        if (playerComponent == null) {
-            fail(context);
-            return;
-        }
-
-        ItemStack heldItem = context.getHeldItem();
-        if (heldItem != null && heldItem.isBroken()) {
-            fail(context);
-            return;
-        }
-
-        PlayerRecordingComponent recording = cb.getComponent(playerRef, PlayerRecordingComponent.getComponentType());
-        if (recording == null) {
-            HyStuck.get().getLogger().at(Level.WARNING).log("[RewindExecuteInteraction] No PlayerRecordingComponent on player");
-            fail(context);
-            return;
-        }
-
-        float chargeValue = 0;
-        if (context.getChain() != null) {
-            chargeValue = Math.min(context.getChain().getTimeInSeconds(), GameConstants.maxChargeTime);
-        }
-        float normalizedCharge = chargeValue / GameConstants.maxChargeTime;
-        float rewindSeconds = normalizedCharge * GameConstants.maxRewindSeconds;
-        World world = cb.getExternalData().getWorld();
-
-        RewindTrackerComponent tracker = cb.getComponent(
-                playerRef, RewindTrackerComponent.getComponentType());
-        if (tracker == null) {
-            fail(context);
-            return;
-        }
-        tracker.reset();
-
-//        CloneSpawnCounterComponent counter = cb.getComponent(
-//                playerRef, CloneSpawnCounterComponent.getComponentType());
-//        if (counter != null) {
-//            counter.reset();
-//        }
-
-        Set<Ref<EntityStore>> alreadyQueued = new HashSet<>();
-
-        NearbyMobComponent mobTarget = cb.getComponent(playerRef, NearbyMobComponent.getComponentType());
-        if (mobTarget == null || !mobTarget.hasMobs()) {
-            fail(context);
-            HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] No mobs in chunk radius to rewind");
         } else {
-            List<Ref<EntityStore>> mobs = mobTarget.getNearbyMobs();
-            RewindBatchCounts mobCounts = rewindTargets(cb, world, rewindSeconds, alreadyQueued, mobs, "mob", playerRef);
-            if (mobCounts.rewound() == 0) {
+            Player playerComponent = cb.getComponent(playerRef, Player.getComponentType());
+            if (playerComponent == null) {
                 fail(context);
-                HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] All %d mob(s) skipped (no history or already rewinding)", mobs.size());
-            }
-            HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Rewound %d mob(s) for %.1fs (skipped=%d)",
-                    mobCounts.rewound(), rewindSeconds, mobCounts.skipped());
-        }
+            } else {
+                ItemStack heldItem = context.getHeldItem();
+                if (heldItem != null && heldItem.isBroken()) {
+                    fail(context);
+                } else {
+                    PlayerRecordingComponent recording = cb.getComponent(playerRef, PlayerRecordingComponent.getComponentType());
+                    if (recording == null) {
+                        HyStuck.get().getLogger().at(Level.WARNING).log("[RewindExecuteInteraction] No PlayerRecordingComponent on player");
+                        fail(context);
+                    } else {
+                        float chargeValue = 0.0F;
+                        if (context.getChain() != null) {
+                            chargeValue = Math.min(context.getChain().getTimeInSeconds(), GameConstants.maxChargeTime);
+                        }
 
-        NearbyCloneComponent cloneTarget = cb.getComponent(playerRef, NearbyCloneComponent.getComponentType());
-        if (cloneTarget == null || !cloneTarget.hasClones()) {
-            fail(context);
-            HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] No clones in chunk radius to rewind");
-        } else {
-            List<Ref<EntityStore>> clones = cloneTarget.getNearbyClones();
-            RewindBatchCounts cloneCounts = rewindTargets(cb, world, rewindSeconds, alreadyQueued, clones, "clone", playerRef);
-            if (cloneCounts.rewound() == 0) {
-                fail(context);
-                HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] All %d clone(s) skipped (no history or already rewinding)", clones.size());
-            }
-            HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Rewound %d clone(s) for %.1fs (skipped=%d)",
-                    cloneCounts.rewound(), rewindSeconds, cloneCounts.skipped());
-        }
+                        float normalizedCharge = chargeValue / GameConstants.maxChargeTime;
+                        float rewindSeconds = normalizedCharge * GameConstants.maxRewindSeconds;
+                        World world = cb.getExternalData().getWorld();
+                        RewindTrackerComponent tracker = cb.getComponent(playerRef, RewindTrackerComponent.getComponentType());
+                        if (tracker == null) {
+                            fail(context);
+                        } else {
+                            tracker.reset();
+                            Set<Ref<EntityStore>> alreadyQueued = new HashSet();
+                            NearbyMobComponent mobTarget = cb.getComponent(playerRef, NearbyMobComponent.getComponentType());
+                            if (mobTarget != null && mobTarget.hasMobs()) {
+                                List<Ref<EntityStore>> mobs = mobTarget.getNearbyMobs();
+                                RewindBatchCounts mobCounts = this.rewindTargets(cb, world, rewindSeconds, alreadyQueued, mobs, "mob", playerRef);
+                                if (mobCounts.rewound() == 0) {
+                                    fail(context);
+                                    HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] All %d mob(s) skipped (no history or already rewinding)", mobs.size());
+                                }
 
-        NearbyPlayerComponent nearbyPlayers = cb.getComponent(playerRef, NearbyPlayerComponent.getComponentType());
-        if (nearbyPlayers != null) {
-            for (Ref<EntityStore> otherPlayerRef : nearbyPlayers.getPlayers()) {
-                if (!alreadyQueued.add(otherPlayerRef)) continue;
-                RewindService.RewindResult result = RewindService.triggerRewind(
-                        otherPlayerRef, cb, world, rewindSeconds, clampToAvailable, GameConstants.playbackSpeed);
-                if (result instanceof RewindService.RewindResult.Success) {
-                    HyStuck.get().getLogger().at(Level.INFO).log(
-                            "[Rewind] Also rewound player ref=%s", otherPlayerRef);
+                                HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Rewound %d mob(s) for %.1fs (skipped=%d)", mobCounts.rewound(), rewindSeconds, mobCounts.skipped());
+                            } else {
+                                fail(context);
+                                HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] No mobs in chunk radius to rewind");
+                            }
+
+                            NearbyCloneComponent cloneTarget = cb.getComponent(playerRef, NearbyCloneComponent.getComponentType());
+                            if (cloneTarget != null && cloneTarget.hasClones()) {
+                                List<Ref<EntityStore>> clones = cloneTarget.getNearbyClones();
+                                RewindBatchCounts cloneCounts = this.rewindTargets(cb, world, rewindSeconds, alreadyQueued, clones, "clone", playerRef);
+                                if (cloneCounts.rewound() == 0) {
+                                    fail(context);
+                                    HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] All %d clone(s) skipped (no history or already rewinding)", clones.size());
+                                }
+
+                                HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Rewound %d clone(s) for %.1fs (skipped=%d)", cloneCounts.rewound(), rewindSeconds, cloneCounts.skipped());
+                            } else {
+                                fail(context);
+                                HyStuck.get().getLogger().at(Level.WARNING).log("[Rewind] No clones in chunk radius to rewind");
+                            }
+
+                            NearbyPlayerComponent nearbyPlayers = cb.getComponent(playerRef, NearbyPlayerComponent.getComponentType());
+                            if (nearbyPlayers != null) {
+                                for (Ref<EntityStore> otherPlayerRef : nearbyPlayers.getPlayers()) {
+                                    if (alreadyQueued.add(otherPlayerRef)) {
+                                        RewindService.RewindResult result = RewindService.triggerRewind(otherPlayerRef, cb, world, rewindSeconds, clampToAvailable, GameConstants.playbackSpeed);
+                                        if (result instanceof RewindService.RewindResult.Success) {
+                                            HyStuck.get().getLogger().at(Level.INFO).log("[Rewind] Also rewound player ref=%s", otherPlayerRef);
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (cb.getComponent(playerRef, RewindPendingComponent.getComponentType()) != null) {
+                                cb.removeComponent(playerRef, RewindPendingComponent.getComponentType());
+                            }
+
+                            cb.addComponent(playerRef, RewindPendingComponent.getComponentType(), new RewindPendingComponent(rewindSeconds));
+                            HyStuck.get().getLogger().at(Level.INFO).log("[RewindExecuteInteraction] Player rewinded for %.1fs", rewindSeconds);
+                            this.consumeItemCost(context, cb);
+                            this.triggerCooldown(cooldownHandler);
+                            context.getState().state = InteractionState.Finished;
+                        }
+                    }
                 }
             }
         }
-
-        if (cb.getComponent(playerRef, RewindPendingComponent.getComponentType()) != null) {
-            cb.removeComponent(playerRef, RewindPendingComponent.getComponentType());
-        }
-
-        cb.addComponent(playerRef,
-                RewindPendingComponent.getComponentType(),
-                new RewindPendingComponent(rewindSeconds));
-
-        HyStuck.get().getLogger().at(Level.INFO).log(
-                "[RewindExecuteInteraction] Player rewinded for %.1fs", rewindSeconds);
-
-        consumeItemCost(context, cb);
-
-        triggerCooldown(cooldownHandler);
-
-        context.getState().state = InteractionState.Finished;
     }
+
 
     /**
      * Starts the configured cooldown on the handler when {@link #cooldown} is set.
@@ -317,41 +323,12 @@ public class RewindExecuteInteraction extends SimpleInstantInteraction {
                 + "} " + super.toString();
     }
 
-    static {
-        BuilderCodec.Builder<RewindExecuteInteraction> b = BuilderCodec.builder(
-                        RewindExecuteInteraction.class,
-                        RewindExecuteInteraction::new,
-                        SimpleInstantInteraction.CODEC)
-                .documentation("Unified Rewind + Paradox clone spawn interaction.")
-
-                .appendInherited(new KeyedCodec<>("MaxChargeTime", Codec.FLOAT),
-                        (i, v) -> GameConstants.maxChargeTime = v, i -> GameConstants.maxChargeTime,
-                        (i, p) -> GameConstants.maxChargeTime = GameConstants.maxChargeTime).documentation("Maximum charge duration").add()
-
-                .appendInherited(new KeyedCodec<>("MaxRewindSeconds", Codec.FLOAT),
-                        (i, v) -> GameConstants.maxRewindSeconds = v, i -> GameConstants.maxRewindSeconds,
-                        (i, p) -> GameConstants.maxRewindSeconds = GameConstants.maxRewindSeconds).documentation("Maximum rewind duration").add()
-
-                .appendInherited(new KeyedCodec<>("ClampToAvailable", Codec.BOOLEAN),
-                        (i, v) -> clampToAvailable = v, i -> clampToAvailable,
-                        (i, p) -> clampToAvailable = clampToAvailable).documentation("Clamp rewind to available history").add()
-
-                .appendInherited(new KeyedCodec<>("DurabilityCost", Codec.DOUBLE),
-                        (i, v) -> GameConstants.durabilityCost = v, i -> GameConstants.durabilityCost,
-                        (i, p) -> GameConstants.durabilityCost = GameConstants.durabilityCost).documentation("Durability consumed").add()
-
-                .appendInherited(new KeyedCodec<>("ConsumeItem", Codec.BOOLEAN),
-                        (i, v) -> GameConstants.consumeItem = v, i -> GameConstants.consumeItem,
-                        (i, p) -> GameConstants.consumeItem = GameConstants.consumeItem).documentation("Whether to consume item").add()
-
-                .appendInherited(new KeyedCodec<>("Cooldown", RootInteraction.COOLDOWN_CODEC),
-                        (i, v) -> cooldown = v, i -> cooldown,
-                        (i, p) -> cooldown = cooldown).documentation("Cooldown triggered").add()
-
-                .appendInherited(new KeyedCodec<>("PlaybackSpeed", Codec.FLOAT),
-                        (i, v) -> GameConstants.playbackSpeed = v, i -> GameConstants.playbackSpeed,
-                        (i, p) -> GameConstants.playbackSpeed = GameConstants.playbackSpeed).documentation("Playback speed multiplier").add();
-
-        CODEC = b.build();
+    /**
+     * Counts how many targets successfully entered rewind vs skipped (e.g. no history).
+     *
+     * @param rewound number of successful or already-rewinding targets counted as applied
+     * @param skipped targets that could not rewind
+     */
+    private record RewindBatchCounts(int rewound, int skipped) {
     }
 }

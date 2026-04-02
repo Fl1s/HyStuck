@@ -20,11 +20,13 @@ import javax.annotation.Nonnull;
  */
 public class PositionInitSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    private Query<EntityStore> query;
+
+    /**
+     * Creates the system; registered from {@link org.hystuck.HyStuck#setup()}.
+     */
     public PositionInitSystem() {
     }
-
-    private Query<EntityStore> query;
 
     /**
      * @return entities with a transform but no {@link PositionHistoryComponent} yet

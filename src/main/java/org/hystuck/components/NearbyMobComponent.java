@@ -21,7 +21,9 @@ public class NearbyMobComponent implements Component<EntityStore> {
 
     private final List<Ref<EntityStore>> nearbyMobs = new ArrayList<>();
 
-    /** Creates an empty nearby list (filled each tick by targeting). */
+    /**
+     * Creates an empty nearby list (filled each tick by targeting).
+     */
     public NearbyMobComponent() {
     }
 
@@ -35,7 +37,9 @@ public class NearbyMobComponent implements Component<EntityStore> {
         return HyStuck.get().getNearbyMobComponentType();
     }
 
-    /** Clears the list before repopulating for the current tick. */
+    /**
+     * Clears the list before repopulating for the current tick.
+     */
     public void clearMobs() {
         nearbyMobs.clear();
     }

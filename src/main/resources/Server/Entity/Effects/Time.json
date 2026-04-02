@@ -1,0 +1,10 @@
+{
+  "Name": "effects.time",
+  "Infinite": false,
+  "Debuff": false,
+  "Invulnerable": true,
+  "OverlapBehavior": "Ignore",
+  "ApplicationEffects": {
+    "ScreenEffect": "ScreenEffects/time_overlay.png"
+  }
+}

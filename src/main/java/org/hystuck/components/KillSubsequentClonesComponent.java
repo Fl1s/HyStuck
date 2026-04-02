@@ -28,18 +28,27 @@ public class KillSubsequentClonesComponent implements Component<EntityStore> {
         this.fromSpawnIndex = fromSpawnIndex;
     }
 
-    /** @return the player that owns the lineage being culled */
-    @Nonnull public Ref<EntityStore> getOwnerPlayerRef() { return ownerPlayerRef; }
-
-    /** @return exclusive lower bound; clones with higher spawn indices are removed */
-    public int getFromSpawnIndex() { return fromSpawnIndex; }
-
     /**
      * @return plugin-registered type for this component
      */
     @Nonnull
     public static ComponentType<EntityStore, KillSubsequentClonesComponent> getComponentType() {
         return HyStuck.get().getKillSubsequentClonesComponentType();
+    }
+
+    /**
+     * @return the player that owns the lineage being culled
+     */
+    @Nonnull
+    public Ref<EntityStore> getOwnerPlayerRef() {
+        return ownerPlayerRef;
+    }
+
+    /**
+     * @return exclusive lower bound; clones with higher spawn indices are removed
+     */
+    public int getFromSpawnIndex() {
+        return fromSpawnIndex;
     }
 
     @Nonnull

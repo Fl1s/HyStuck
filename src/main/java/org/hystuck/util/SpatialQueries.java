@@ -29,8 +29,8 @@ public final class SpatialQueries {
     /**
      * True when squared distance does not exceed the given threshold.
      *
-     * @param a center or first point
-     * @param b second point
+     * @param a        center or first point
+     * @param b        second point
      * @param radiusSq squared radius threshold (same units as {@link #distanceSq})
      * @return {@code true} if {@code distanceSq(a, b) <= radiusSq}
      */

@@ -5,8 +5,8 @@
   "Invulnerable": true,
   "OverlapBehavior": "Ignore",
   "ApplicationEffects": {
-    "EntityBottomTint": "#64B4FF",
-    "EntityTopTint": "#96C8FF",
+    "EntityBottomTint": "#ffd24d",
+    "EntityTopTint": "#ff3030",
     "ScreenEffect": "ScreenEffects/rewind_overlay.png",
     "HorizontalSpeedMultiplier": 0.0,
     "MovementEffects": {

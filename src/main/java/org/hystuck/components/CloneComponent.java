@@ -27,12 +27,6 @@ public class CloneComponent implements Component<EntityStore> {
     @Nullable
     private PlayerRecordingComponent.Frame previousFrame = null;
 
-    @Nullable
-    public PlayerRecordingComponent.Frame getPreviousFrame() {
-        return previousFrame;
-    }
-
-
     /**
      * Builds playback state from an ordered frame list and sampling interval.
      *
@@ -60,7 +54,12 @@ public class CloneComponent implements Component<EntityStore> {
      */
     @Nonnull
     public static ComponentType<EntityStore, CloneComponent> getComponentType() {
-        return HyStuck.get().getParadoxCloneComponentType();
+        return HyStuck.get().getCloneComponentType();
+    }
+
+    @Nullable
+    public PlayerRecordingComponent.Frame getPreviousFrame() {
+        return previousFrame;
     }
 
     /**
@@ -117,7 +116,7 @@ public class CloneComponent implements Component<EntityStore> {
         return frames.isEmpty() ? null : frames.getLast();
     }
 
-    public PlayerRecordingComponent.Frame getCurrentFrame(){
+    public PlayerRecordingComponent.Frame getCurrentFrame() {
         if (frames.isEmpty()) return null;
         int index = (int) (playbackTime / secondsPerSample);
         if (index < 0) index = 0;

@@ -1,50 +1,40 @@
 package org.hystuck;
 
-import com.hypixel.hytale.protocol.InteractionCooldown;
 import org.hystuck.service.RewindService;
-
-import javax.annotation.Nullable;
 
 /**
  * Server simulation constants shared across rewind, recording, and spatial queries.
  */
 public final class GameConstants {
     /**
-     * Server ticks between each recorded position sample for {@link org.hystuck.components.PositionHistoryComponent}
-     * and related systems.
-     */
-    public static int positionSampleIntervalTicks = 1;
-
-    /**
-     * Maximum wall-clock seconds of position history retained before older samples are dropped.
-     */
-    public static int maxHistorySeconds = 600;
-
-    /**
      * Server tick rate (ticks per second). Used for time ↔ tick conversions in history and playback.
      */
     public static final int TICKS_PER_SECOND = 30;
-
     /**
      * Radius in blocks for {@code Nearby*} population (same as chunk-oriented naming elsewhere).
      */
     public static final float NEARBY_RADIUS_BLOCKS = 32.0F;
-
     /**
      * Squared radius for distance checks without {@code sqrt}.
      */
     public static final float NEARBY_RADIUS_SQ = NEARBY_RADIUS_BLOCKS * NEARBY_RADIUS_BLOCKS;
-
     /**
      * Radius in blocks for attributing block place/break events to a player for rewind history.
      */
     public static final float BLOCK_TRACK_RADIUS_BLOCKS = 32.0F;
-
     /**
      * Squared radius for block change tracking (place/break) relative to the player.
      */
     public static final float BLOCK_TRACK_RADIUS_SQ = BLOCK_TRACK_RADIUS_BLOCKS * BLOCK_TRACK_RADIUS_BLOCKS;
-
+    /**
+     * Server ticks between each recorded position sample for {@link org.hystuck.components.PositionHistoryComponent}
+     * and related systems.
+     */
+    public static int positionSampleIntervalTicks = 1;
+    /**
+     * Maximum wall-clock seconds of position history retained before older samples are dropped.
+     */
+    public static int maxHistorySeconds = 600;
     /**
      * Upper bound on charge time in seconds (input to normalized charge).
      */
@@ -64,7 +54,7 @@ public final class GameConstants {
     /**
      * Rewind playback speed passed to {@link RewindService#triggerRewind}.
      */
-    public static float playbackSpeed = 2.0F;
+    public static float playbackSpeed = 4.0F;
 
     private GameConstants() {
     }

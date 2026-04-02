@@ -12,6 +12,9 @@ import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.components.*;
 import org.hystuck.interactions.RewindExecuteInteraction;
+import org.hystuck.systems.blocks.BlockBreakSystem;
+import org.hystuck.systems.blocks.BlockPlaceSystem;
+import org.hystuck.systems.blocks.BlockPlaybackSystem;
 import org.hystuck.systems.clones.*;
 import org.hystuck.systems.mobs.MobCollectorSystem;
 import org.hystuck.systems.mobs.MobTargetingSystem;
@@ -40,12 +43,16 @@ public class HyStuck extends JavaPlugin {
     private ComponentType<EntityStore, NearbyPlayerComponent> nearbyPlayerComponentType;
     private ComponentType<EntityStore, NearbyCloneComponent> nearbyCloneComponentType;
     private ComponentType<EntityStore, PlayerRecordingComponent> playerRecordingComponentType;
-    private ComponentType<EntityStore, CloneComponent> paradoxCloneComponentType;
+    private ComponentType<EntityStore, CloneComponent> cloneComponentType;
     private ComponentType<EntityStore, RewindPendingComponent> rewindPendingComponentType;
     private ComponentType<EntityStore, RewindTrackerComponent> rewindTrackerComponentType;
     private ComponentType<EntityStore, CloneSpawnCounterComponent> cloneSpawnCounterComponentType;
     private ComponentType<EntityStore, CloneLineageComponent> cloneLineageComponentType;
     private ComponentType<EntityStore, KillSubsequentClonesComponent> killSubsequentClonesComponentType;
+    private ComponentType<EntityStore, BlockHistoryComponent> blockHistoryComponentType;
+    private ComponentType<EntityStore, BlockPlaybackComponent> blockPlaybackComponentType;
+    private ComponentType<EntityStore, BlockRewindStateComponent> blockRewindStateComponentType;
+
 
     /**
      * @param init server-provided plugin bootstrap data
@@ -111,7 +118,7 @@ public class HyStuck extends JavaPlugin {
                 PlayerRecordingComponent.class,
                 () -> new PlayerRecordingComponent(GameConstants.positionSampleIntervalTicks, GameConstants.maxHistorySeconds, 0));
 
-        paradoxCloneComponentType = EntityStore.REGISTRY.registerComponent(
+        cloneComponentType = EntityStore.REGISTRY.registerComponent(
                 CloneComponent.class,
                 () -> {
                     throw new UnsupportedOperationException("Must be created with parameters");
@@ -121,6 +128,22 @@ public class HyStuck extends JavaPlugin {
                 () -> {
                     throw new UnsupportedOperationException("Must be created with parameters");
                 });
+        blockHistoryComponentType = EntityStore.REGISTRY.registerComponent(
+                BlockHistoryComponent.class,
+                () -> new BlockHistoryComponent(GameConstants.maxHistorySeconds));
+
+        blockPlaybackComponentType = EntityStore.REGISTRY.registerComponent(
+                BlockPlaybackComponent.class,
+                () -> {
+                    throw new UnsupportedOperationException("Must be created with parameters");
+                });
+
+        blockRewindStateComponentType = EntityStore.REGISTRY.registerComponent(
+                BlockRewindStateComponent.class,
+                () -> {
+                    throw new UnsupportedOperationException("Must be created with parameters");
+                });
+
 
         InventoryComponent.setupCombined(
                 InventoryComponent.Storage.getComponentType(),
@@ -139,6 +162,9 @@ public class HyStuck extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new CloneSystem());
         getEntityStoreRegistry().registerSystem(new CloneDeathSystem());
         getEntityStoreRegistry().registerSystem(new KillSubsequentClonesSystem());
+        getEntityStoreRegistry().registerSystem(new BlockBreakSystem());
+        getEntityStoreRegistry().registerSystem(new BlockPlaceSystem());
+        getEntityStoreRegistry().registerSystem(new BlockPlaybackSystem());
         getEntityStoreRegistry().registerSystem(new MobCollectorSystem());
         getEntityStoreRegistry().registerSystem(new MobTargetingSystem());
         getEntityStoreRegistry().registerSystem(new PlayerCollectorSystem());
@@ -188,6 +214,10 @@ public class HyStuck extends JavaPlugin {
 
         if (store.getComponent(ref, cloneSpawnCounterComponentType) == null)
             store.addComponent(ref, cloneSpawnCounterComponentType, new CloneSpawnCounterComponent());
+
+        if (store.getComponent(ref, blockHistoryComponentType) == null)
+            store.addComponent(ref, blockHistoryComponentType,
+                    new BlockHistoryComponent(GameConstants.maxHistorySeconds));
     }
 
     /**
@@ -197,6 +227,28 @@ public class HyStuck extends JavaPlugin {
     public ComponentType<EntityStore, PositionHistoryComponent> getPositionHistoryComponentType() {
         return positionHistoryComponentType;
     }
+
+    /**
+     * @return registered type for {@link BlockHistoryComponent}
+     */
+    @Nonnull
+    public ComponentType<EntityStore, BlockHistoryComponent> getBlockHistoryComponentType() {
+        return blockHistoryComponentType;
+    }
+
+    @Nonnull
+    public ComponentType<EntityStore, BlockRewindStateComponent> getBlockRewindStateComponentType() {
+        return blockRewindStateComponentType;
+    }
+
+    /**
+     * @return registered type for {@link BlockPlaybackComponent}
+     */
+    @Nonnull
+    public ComponentType<EntityStore, BlockPlaybackComponent> getBlockPlaybackComponentType() {
+        return blockPlaybackComponentType;
+    }
+
 
     /**
      * @return registered type for {@link KillSubsequentClonesComponent}
@@ -282,7 +334,7 @@ public class HyStuck extends JavaPlugin {
      * @return registered type for {@link CloneComponent}
      */
     @Nonnull
-    public ComponentType<EntityStore, CloneComponent> getParadoxCloneComponentType() {
-        return paradoxCloneComponentType;
+    public ComponentType<EntityStore, CloneComponent> getCloneComponentType() {
+        return cloneComponentType;
     }
 }

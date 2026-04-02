@@ -8,8 +8,8 @@ import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.math.vector.Vector3d;
 import com.hypixel.hytale.math.vector.Vector3f;
 import com.hypixel.hytale.protocol.MovementStates;
-import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
@@ -29,11 +29,13 @@ import javax.annotation.Nonnull;
  */
 public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    private Query<EntityStore> query;
+
+    /**
+     * Creates the system; registered from {@link org.hystuck.HyStuck#setup()}.
+     */
     public PlayerRecordingSystem() {
     }
-
-    private Query<EntityStore> query;
 
     /**
      * @return players with recording, transform, and head rotation
@@ -100,6 +102,7 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
         boolean idle = true;
         boolean falling = false;
         boolean jumping = false;
+        boolean climbing = false;
 
 
         EntityStatMap statMap = chunk.getComponent(index,
@@ -131,12 +134,12 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
             idle = states.idle;
             falling = states.falling;
             jumping = states.jumping;
+            climbing = states.climbing;
         }
 
         InventorySnapshot inventory = player != null
                 ? InventorySnapshot.capture(player)
                 : InventorySnapshot.empty();
-
         recording.maybeSample(
                 worldTick,
                 position,
@@ -155,6 +158,7 @@ public class PlayerRecordingSystem extends EntityTickingSystem<EntityStore> {
                 stamina,
                 maxStamina,
                 jumping,
+                climbing,
                 inventory
         );
     }

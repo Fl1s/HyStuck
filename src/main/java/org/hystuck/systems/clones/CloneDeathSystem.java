@@ -32,7 +32,9 @@ import java.util.logging.Level;
  */
 public class CloneDeathSystem extends DeathSystems.OnDeathSystem {
 
-    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    /**
+     * Creates the system; registered from {@link org.hystuck.HyStuck#setup()}.
+     */
     public CloneDeathSystem() {
     }
 
@@ -55,10 +57,10 @@ public class CloneDeathSystem extends DeathSystems.OnDeathSystem {
      * Runs once when {@link DeathComponent} is added to a matching clone: drops items, then punishes the owner
      * player and schedules removal of subsequent clones in the same lineage.
      *
-     * @param ref        clone entity reference
-     * @param component  newly added death component
-     * @param store      entity store
-     * @param cb         command buffer
+     * @param ref       clone entity reference
+     * @param component newly added death component
+     * @param store     entity store
+     * @param cb        command buffer
      */
     @Override
     public void onComponentAdded(@Nonnull Ref<EntityStore> ref,

@@ -16,24 +16,40 @@ public class RewindTrackerComponent implements Component<EntityStore> {
 
     private int activeRewinds = 0;
 
-    /** Increments the number of active rewinds attributed to this tracker. */
-    public void increment() { activeRewinds++; }
-
-    /** Decrements the active rewind count, clamped at zero. */
-    public void decrement() { activeRewinds = Math.max(0, activeRewinds - 1); }
-
-    /** @return {@code true} when no rewinds are still running */
-    public boolean allComplete() { return activeRewinds == 0; }
-
-    /** Clears the active rewind count (for example reset on disconnect). */
-    public void reset() { activeRewinds = 0; }
-
     /**
      * @return plugin-registered type for this component
      */
     @Nonnull
     public static ComponentType<EntityStore, RewindTrackerComponent> getComponentType() {
         return HyStuck.get().getRewindTrackerComponentType();
+    }
+
+    /**
+     * Increments the number of active rewinds attributed to this tracker.
+     */
+    public void increment() {
+        activeRewinds++;
+    }
+
+    /**
+     * Decrements the active rewind count, clamped at zero.
+     */
+    public void decrement() {
+        activeRewinds = Math.max(0, activeRewinds - 1);
+    }
+
+    /**
+     * @return {@code true} when no rewinds are still running
+     */
+    public boolean allComplete() {
+        return activeRewinds == 0;
+    }
+
+    /**
+     * Clears the active rewind count (for example reset on disconnect).
+     */
+    public void reset() {
+        activeRewinds = 0;
     }
 
     @Nonnull

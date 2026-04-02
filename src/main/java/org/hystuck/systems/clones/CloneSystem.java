@@ -36,11 +36,33 @@ import java.util.logging.Level;
  */
 public class CloneSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system; registered from {@link HyStuck#setup()}. */
+    private Query<EntityStore> query;
+
+    /**
+     * Creates the system; registered from {@link HyStuck#setup()}.
+     */
     public CloneSystem() {
     }
 
-    private Query<EntityStore> query;
+    /**
+     * FINE-level diagnostic: snapshot hand vs {@link InventoryComponent#getItemInHand} after apply.
+     */
+    private static void logItemInHandMismatchIfAny(@Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref, @Nonnull ItemStack expectedFromRecording) {
+        ItemStack resolved = InventoryComponent.getItemInHand(store, ref);
+        if (resolved != null) {
+            if (itemHandMatches(expectedFromRecording, resolved)) {
+                return;
+            }
+        }
+        HyStuck.get().getLogger().at(Level.FINE).log("[ParadoxClone] itemInHand mismatch after apply: recorded=%s resolved=%s", expectedFromRecording, resolved);
+    }
+
+    private static boolean itemHandMatches(@Nonnull ItemStack a, @Nonnull ItemStack b) {
+        if ((a.isEmpty() && b.isEmpty() || (a == null || b == null))) {
+            return true;
+        }
+        return ItemStack.isEquivalentType(a, b) && a.getQuantity() == b.getQuantity();
+    }
 
     /**
      * @return clone entities with transform and head rotation (playback-capable)
@@ -113,13 +135,7 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
             CloneEquipmentUtil.afterInventoryMutation(store, ref);
         }
 
-//        clone.setLastFrame(frame);
-
-//        CloneInventoryUtil.applySnapshot(cb, ref, frame.inventory());
-//        CloneEquipmentUtil.afterInventoryMutation(store, ref);
         logItemInHandMismatchIfAny(store, ref, frame.inventory().itemInHand());
-
-//        HyStuck.get().getLogger().at(Level.INFO).log("[ParadoxClone] Teleporting= { frame.pos: " + frame.position() + ", frame.rot: " + frame.rotation() + ", frame.headRot: " + frame.headRotation() + "}");
 
         Teleport teleport = Teleport.createExact(frame.position(), frame.rotation(), frame.headRotation()).withoutVelocityReset();
 
@@ -155,6 +171,7 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
             states.idle = frame.isIdle();
             states.falling = frame.isFalling();
             states.jumping = frame.isJumping();
+            states.climbing = frame.isClimbing();
         }
 
         EntityStatMap statMap = chunk.getComponent(index, EntityStatsModule.get().getEntityStatMapComponentType());
@@ -194,6 +211,8 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
             else if (frame.isRunning()) animId = "Swim";
             else if (frame.isFalling()) animId = "SwimSink";
             else animId = "SwimIdle";
+        } else if (frame.isClimbing()) {
+            animId = "Climb";
         } else if (frame.isCrouching()) {
             if (frame.isRunning() || frame.isSprinting()) animId = "CrouchWalk";
             else animId = "Crouch";
@@ -240,25 +259,5 @@ public class CloneSystem extends EntityTickingSystem<EntityStore> {
             }
         }
         cb.removeEntity(ref, RemoveReason.REMOVE);
-    }
-
-    /**
-     * FINE-level diagnostic: snapshot hand vs {@link InventoryComponent#getItemInHand} after apply.
-     */
-    private static void logItemInHandMismatchIfAny(@Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref, @Nonnull ItemStack expectedFromRecording) {
-        ItemStack resolved = InventoryComponent.getItemInHand(store, ref);
-        if (resolved != null) {
-            if (itemHandMatches(expectedFromRecording, resolved)) {
-                return;
-            }
-        }
-        HyStuck.get().getLogger().at(Level.FINE).log("[ParadoxClone] itemInHand mismatch after apply: recorded=%s resolved=%s", expectedFromRecording, resolved);
-    }
-
-    private static boolean itemHandMatches(@Nonnull ItemStack a, @Nonnull ItemStack b) {
-        if ((a.isEmpty() && b.isEmpty() || (a == null || b == null))) {
-            return true;
-        }
-        return ItemStack.isEquivalentType(a, b) && a.getQuantity() == b.getQuantity();
     }
 }

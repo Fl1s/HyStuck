@@ -18,6 +18,14 @@ public class CloneSpawnCounterComponent implements Component<EntityStore> {
     private int maxValidIndex = Integer.MAX_VALUE;
 
     /**
+     * @return plugin-registered type for this component
+     */
+    @Nonnull
+    public static ComponentType<EntityStore, CloneSpawnCounterComponent> getComponentType() {
+        return HyStuck.get().getCloneSpawnCounterComponentType();
+    }
+
+    /**
      * Marks spawn indices at or above {@code fromIndex} as invalid (for example after a paradox-correcting rewind).
      *
      * @param fromIndex lowest spawn index that should no longer be considered valid
@@ -34,7 +42,9 @@ public class CloneSpawnCounterComponent implements Component<EntityStore> {
         return spawnIndex <= maxValidIndex;
     }
 
-    /** Resets the next index and clears invalidation. */
+    /**
+     * Resets the next index and clears invalidation.
+     */
     public void reset() {
         maxValidIndex = Integer.MAX_VALUE;
         nextSpawnIndex = 0;
@@ -50,15 +60,11 @@ public class CloneSpawnCounterComponent implements Component<EntityStore> {
         return current;
     }
 
-    /** @return the next index that would be assigned (without incrementing) */
-    public int getCurrent() { return nextSpawnIndex; }
-
     /**
-     * @return plugin-registered type for this component
+     * @return the next index that would be assigned (without incrementing)
      */
-    @Nonnull
-    public static ComponentType<EntityStore, CloneSpawnCounterComponent> getComponentType() {
-        return HyStuck.get().getCloneSpawnCounterComponentType();
+    public int getCurrent() {
+        return nextSpawnIndex;
     }
 
     /**

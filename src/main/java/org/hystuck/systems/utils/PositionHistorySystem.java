@@ -27,11 +27,13 @@ import javax.annotation.Nonnull;
  */
 public class PositionHistorySystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    private Query<EntityStore> query;
+
+    /**
+     * Creates the system; registered from {@link org.hystuck.HyStuck#setup()}.
+     */
     public PositionHistorySystem() {
     }
-
-    private Query<EntityStore> query;
 
     /**
      * @return entities with position history and transform (movement sampling targets)

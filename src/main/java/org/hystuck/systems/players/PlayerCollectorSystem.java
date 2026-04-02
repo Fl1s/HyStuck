@@ -18,11 +18,13 @@ import javax.annotation.Nonnull;
  */
 public class PlayerCollectorSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    private Query<EntityStore> query;
+
+    /**
+     * Creates the system; registered from {@link org.hystuck.HyStuck#setup()}.
+     */
     public PlayerCollectorSystem() {
     }
-
-    private Query<EntityStore> query;
 
     /**
      * @return players with transform and position history (player channel for spatial queries)

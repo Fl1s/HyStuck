@@ -14,20 +14,10 @@ import java.util.List;
  */
 public final class SpatialTickBuffer {
 
-    /**
-     * Entity reference and sampled position for one spatial list entry in the current tick.
-     *
-     * @param ref     entity in the world store
-     * @param position position used for distance checks (typically feet or body center)
-     */
-    public record Entry(@Nonnull Ref<EntityStore> ref, @Nonnull Vector3d position) {
-    }
-
     private static final List<Entry> MOBS = new ArrayList<>(128);
     private static final List<Entry> PLAYERS = new ArrayList<>(16);
     private static final List<Entry> CLONES = new ArrayList<>(128);
     private static long lastResetTick = -1L;
-
     private SpatialTickBuffer() {
     }
 
@@ -103,5 +93,14 @@ public final class SpatialTickBuffer {
     @Nonnull
     public static List<Entry> getClones() {
         return CLONES;
+    }
+
+    /**
+     * Entity reference and sampled position for one spatial list entry in the current tick.
+     *
+     * @param ref      entity in the world store
+     * @param position position used for distance checks (typically feet or body center)
+     */
+    public record Entry(@Nonnull Ref<EntityStore> ref, @Nonnull Vector3d position) {
     }
 }

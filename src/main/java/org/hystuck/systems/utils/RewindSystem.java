@@ -13,6 +13,7 @@ import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.SavedMovementStates;
 import com.hypixel.hytale.protocol.packets.player.SetMovementStates;
 import com.hypixel.hytale.protocol.packets.player.UpdateMovementSettings;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.entityeffect.config.EntityEffect;
 import com.hypixel.hytale.server.core.entity.effect.ActiveEntityEffect;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
@@ -21,7 +22,6 @@ import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
-import com.hypixel.hytale.server.core.modules.entity.damage.DeathSystems;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsModule;
@@ -30,10 +30,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.hystuck.HyStuck;
-import org.hystuck.components.CloneComponent;
-import org.hystuck.components.PositionHistoryComponent;
-import org.hystuck.components.RewindStateComponent;
-import org.hystuck.components.RewindTrackerComponent;
+import org.hystuck.components.*;
 import org.hystuck.util.EntityStatUtil;
 
 import javax.annotation.Nonnull;
@@ -48,11 +45,13 @@ import java.util.logging.Level;
  */
 public class RewindSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    private Query<EntityStore> query;
+
+    /**
+     * Creates the system; registered from {@link org.hystuck.HyStuck#setup()}.
+     */
     public RewindSystem() {
     }
-
-    private Query<EntityStore> query;
 
     /**
      * @return entities that have an active rewind state and a transform
@@ -86,61 +85,111 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
      * @param store entity store
      * @param cb    command buffer for deferred writes
      */
-    @Override
-    public void tick(float dt, int index,
-                     @Nonnull ArchetypeChunk<EntityStore> chunk,
-                     @Nonnull Store<EntityStore> store,
-                     @Nonnull CommandBuffer<EntityStore> cb) {
+    public void tick(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> cb) {
+        RewindStateComponent rewindState = chunk.getComponent(index, RewindStateComponent.getComponentType());
+        if (rewindState != null) {
+            Ref<EntityStore> entityRef = chunk.getReferenceTo(index);
+            World world = store.getExternalData().getWorld();
+            RewindStateComponent.InterpolatedState state = rewindState.tick(dt);
+            if (state == null) {
+                PositionHistoryComponent.TimestampedPosition dest = rewindState.getDestination();
+                this.teleportEntity(entityRef, world, dest.position(), dest.rotation(), cb);
+                this.restoreVelocity(entityRef, store, dest);
+                this.applyMovementStates(entityRef, store, dest.movement());
+                this.applyStats(entityRef, store, dest.stats());
+                BlockRewindStateComponent blockRewind = store.getComponent(entityRef, BlockRewindStateComponent.getComponentType());
+                if (blockRewind != null) {
+                    BlockHistoryComponent history = store.getComponent(entityRef, BlockHistoryComponent.getComponentType());
+                    if (history != null) {
+                        history.beginRollback();
 
-        RewindStateComponent rewindState = chunk.getComponent(
-                index, RewindStateComponent.getComponentType());
-        if (rewindState == null) return;
+                        try {
+                            for (BlockHistoryComponent.BlockDelta delta : blockRewind.pollForProgress(1.0F)) {
+                                this.applyBlockDeltaReverse(delta, world);
+                            }
+                        } finally {
+                            history.endRollback();
+                        }
+                    }
+                }
 
-        Ref<EntityStore> entityRef = chunk.getReferenceTo(index);
-        World world = store.getExternalData().getWorld();
-        RewindStateComponent.InterpolatedState state = rewindState.tick(dt);
+                cb.removeComponent(entityRef, RewindStateComponent.getComponentType());
+                DeathComponent deathComp = store.getComponent(entityRef, DeathComponent.getComponentType());
+                if (deathComp != null) {
+                    cb.removeComponent(entityRef, DeathComponent.getComponentType());
+                }
 
-        if (state == null) {
-            PositionHistoryComponent.TimestampedPosition dest = rewindState.getDestination();
+                Ref<EntityStore> trackerOwner = rewindState.getTrackerOwner();
+                if (trackerOwner != null && trackerOwner.isValid()) {
+                    RewindTrackerComponent tracker = store.getComponent(trackerOwner, RewindTrackerComponent.getComponentType());
+                    if (tracker != null) {
+                        tracker.decrement();
+                    }
 
-            teleportEntity(entityRef, world, dest.position(), dest.rotation(), cb);
-            restoreVelocity(entityRef, store, dest);
-            applyMovementStates(entityRef, store, dest.movement());
-            applyStats(entityRef, store, dest.stats());
+                    this.removeTimeEffect(trackerOwner, store);
+                }
 
-            cb.removeComponent(entityRef, RewindStateComponent.getComponentType());
+                this.restoreFlyingState(entityRef, store, rewindState);
+                this.removeRewindEffect(entityRef, store);
+                CloneComponent cloneComp = cb.getComponent(entityRef, CloneComponent.getComponentType());
+                if (cloneComp != null) {
+                    float seconds = rewindState.getTotalDurationSeconds();
+                    cloneComp.rewind(seconds);
+                }
 
-            DeathComponent deathComp = store.getComponent(
-                    entityRef, DeathComponent.getComponentType());
-            if (deathComp != null) {
-                cb.removeComponent(entityRef, DeathComponent.getComponentType());
+                PositionHistoryComponent history = cb.getComponent(entityRef, PositionHistoryComponent.getComponentType());
+                if (history != null) {
+                    history.clearHistory();
+                }
+            } else {
+                this.teleportEntity(entityRef, world, state.position(), state.rotation(), cb);
+                this.applyMovementStates(entityRef, store, state.movement());
+                this.applyStats(entityRef, store, state.stats());
+                BlockRewindStateComponent blockRewind = store.getComponent(entityRef, BlockRewindStateComponent.getComponentType());
+                if (blockRewind != null) {
+                    BlockHistoryComponent history = store.getComponent(entityRef, BlockHistoryComponent.getComponentType());
+                    if (history != null) {
+                        history.beginRollback();
+
+                        try {
+                            for (BlockHistoryComponent.BlockDelta delta : blockRewind.pollForProgress(state.progress())) {
+                                this.applyBlockDeltaReverse(delta, world);
+                            }
+                        } finally {
+                            history.endRollback();
+                        }
+                    }
+                }
             }
 
-            Ref<EntityStore> trackerOwner = rewindState.getTrackerOwner();
-            if (trackerOwner != null && trackerOwner.isValid()) {
-                RewindTrackerComponent tracker = store.getComponent(
-                        trackerOwner, RewindTrackerComponent.getComponentType());
-                if (tracker != null) tracker.decrement();
-            }
-
-            restoreFlyingState(entityRef, store, rewindState);
-            removeRewindEffect(entityRef, store);
-
-            CloneComponent cloneComp = cb.getComponent(entityRef, CloneComponent.getComponentType());
-            if (cloneComp != null) {
-                float seconds = rewindState.getTotalDurationSeconds();
-                cloneComp.rewind(seconds);
-            }
-
-            PositionHistoryComponent history = cb.getComponent(
-                    entityRef, PositionHistoryComponent.getComponentType());
-            if (history != null) history.clearHistory();
-
-        } else {
-            teleportEntity(entityRef, world, state.position(), state.rotation(), cb);
-            applyMovementStates(entityRef, store, state.movement());
-            applyStats(entityRef, store, state.stats());
         }
+    }
+
+    private void applyBlockDeltaReverse(@Nonnull BlockHistoryComponent.BlockDelta delta, @Nonnull World world) {
+        switch (delta) {
+            case BlockHistoryComponent.BlockDelta.BreakRecord br:
+                String id = br.broken().getId();
+                if (id == null || id.isEmpty() || id.equalsIgnoreCase("Air")) {
+                    id = "Empty";
+                }
+
+                world.setBlock(br.x(), br.y(), br.z(), id);
+                break;
+            case BlockHistoryComponent.BlockDelta.PlaceRecord pr:
+                String preId = pr.pre().getId();
+                if (preId == null || preId.isEmpty() || preId.equalsIgnoreCase("Air")) {
+                    preId = "Empty";
+                }
+
+                RotationTuple preRot = pr.preRotation();
+                if (preRot != null) {
+                    world.setBlock(pr.x(), pr.y(), pr.z(), preId, preRot.index());
+                } else {
+                    world.setBlock(pr.x(), pr.y(), pr.z(), preId);
+                }
+                break;
+        }
+
     }
 
     private void teleportEntity(@Nonnull Ref<EntityStore> ref, @Nonnull World world,
@@ -210,8 +259,6 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
         EffectControllerComponent ec = store.getComponent(
                 ref, EffectControllerComponent.getComponentType());
         if (ec == null) {
-            HyStuck.get().getLogger().at(Level.WARNING).log(
-                    "[Rewind] removeRewindEffect: No EffectControllerComponent");
             return;
         }
         int effectIndex = EntityEffect.getAssetMap().getIndex("Rewind");
@@ -223,6 +270,25 @@ public class RewindSystem extends EntityTickingSystem<EntityStore> {
         } else {
             HyStuck.get().getLogger().at(Level.WARNING).log(
                     "[Rewind] Effect 'Rewind' not found");
+        }
+    }
+
+    private void removeTimeEffect(@Nonnull Ref<EntityStore> ref,
+                                  @Nonnull Store<EntityStore> store) {
+        EffectControllerComponent ec = store.getComponent(
+                ref, EffectControllerComponent.getComponentType());
+        if (ec == null) {
+            return;
+        }
+        int effectIndex = EntityEffect.getAssetMap().getIndex("Time");
+        if (effectIndex >= 0) {
+            ec.removeEffect(ref, effectIndex, store);
+            boolean stillInvulnerable = ec.getActiveEffects().values().stream()
+                    .anyMatch(ActiveEntityEffect::isInvulnerable);
+            ec.setInvulnerable(stillInvulnerable);
+        } else {
+            HyStuck.get().getLogger().at(Level.WARNING).log(
+                    "[Rewind] Effect 'Time' not found");
         }
     }
 }

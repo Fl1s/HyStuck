@@ -27,19 +27,19 @@ public class RewindStateComponent implements Component<EntityStore> {
     private final float speedMultiplier;
     private final boolean originalCanFly;
     private final boolean originalFlying;
+    private final Ref<EntityStore> trackerOwner;
     private int currentPathIndex = 0;
     private float elapsedTime = 0.0F;
-    private final Ref<EntityStore> trackerOwner;
 
     /**
      * Captures rewind path, timing, and movement settings to restore after playback.
      *
-     * @param rewindPath        newest-first path from {@link PositionHistoryComponent#getRewindHistory}
-     * @param startTick         world tick when rewind began
-     * @param rewindSeconds     requested rewind span in seconds (before speed scaling)
-     * @param speedMultiplier   {@code 1 / playbackSpeed}; stretches real playback duration
-     * @param originalCanFly    movement setting to restore after rewind
-     * @param originalFlying    flying state to restore after rewind
+     * @param rewindPath      newest-first path from {@link PositionHistoryComponent#getRewindHistory}
+     * @param startTick       world tick when rewind began
+     * @param rewindSeconds   requested rewind span in seconds (before speed scaling)
+     * @param speedMultiplier {@code 1 / playbackSpeed}; stretches real playback duration
+     * @param originalCanFly  movement setting to restore after rewind
+     * @param originalFlying  flying state to restore after rewind
      */
     public RewindStateComponent(@Nonnull List<PositionHistoryComponent.TimestampedPosition> rewindPath,
                                 long startTick,
@@ -215,11 +215,11 @@ public class RewindStateComponent implements Component<EntityStore> {
     /**
      * Interpolated snapshot for one rewind tick.
      *
-     * @param position   world position
-     * @param rotation   body rotation
-     * @param movement   movement flags from the current segment base sample
-     * @param stats      interpolated health/stamina
-     * @param progress   overall playback progress in {@code [0, 1]}
+     * @param position world position
+     * @param rotation body rotation
+     * @param movement movement flags from the current segment base sample
+     * @param stats    interpolated health/stamina
+     * @param progress overall playback progress in {@code [0, 1]}
      */
     public record InterpolatedState(
             Vector3d position,

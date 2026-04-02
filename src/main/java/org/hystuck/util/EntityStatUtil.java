@@ -2,7 +2,6 @@ package org.hystuck.util;
 
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
-import com.hypixel.hytale.server.core.universe.world.World;
 
 import javax.annotation.Nonnull;
 
@@ -20,8 +19,8 @@ public final class EntityStatUtil {
      * Nudges health and stamina toward the given targets; skips updates when the delta magnitude is below
      * an internal epsilon.
      *
-     * @param statMap entity stats to mutate
-     * @param targetHealth desired health value
+     * @param statMap       entity stats to mutate
+     * @param targetHealth  desired health value
      * @param targetStamina desired stamina value
      */
     public static void applyHealthStaminaDelta(@Nonnull EntityStatMap statMap, float targetHealth, float targetStamina) {

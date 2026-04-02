@@ -18,7 +18,9 @@ public class NearbyPlayerComponent implements Component<EntityStore> {
 
     private final List<Ref<EntityStore>> nearbyPlayers = new ArrayList<>();
 
-    /** Creates an empty nearby-player list (repopulated each tick). */
+    /**
+     * Creates an empty nearby-player list (repopulated each tick).
+     */
     public NearbyPlayerComponent() {
     }
 
@@ -32,7 +34,9 @@ public class NearbyPlayerComponent implements Component<EntityStore> {
         return HyStuck.get().getNearbyPlayerComponentType();
     }
 
-    /** Clears the list before repopulating for the current tick. */
+    /**
+     * Clears the list before repopulating for the current tick.
+     */
     public void clear() {
         nearbyPlayers.clear();
     }

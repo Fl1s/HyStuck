@@ -35,7 +35,7 @@ public class PositionHistoryComponent implements Component<EntityStore> {
      * Configures sampling cadence and maximum retained span.
      *
      * @param sampleIntervalTicks minimum ticks between stored samples (must divide {@link GameConstants#TICKS_PER_SECOND} evenly for clean rates)
-     * @param maxHistorySeconds     cap on how many seconds of history the ring buffer represents
+     * @param maxHistorySeconds   cap on how many seconds of history the ring buffer represents
      */
     public PositionHistoryComponent(int sampleIntervalTicks, int maxHistorySeconds) {
         this.history = new ArrayDeque<>();
@@ -172,13 +172,13 @@ public class PositionHistoryComponent implements Component<EntityStore> {
     /**
      * Compact movement flags stored with each history sample.
      *
-     * @param onGround   whether feet are on ground
-     * @param inFluid    whether in fluid
+     * @param onGround    whether feet are on ground
+     * @param inFluid     whether in fluid
      * @param isSprinting sprinting
      * @param isCrouching crouching
-     * @param isIdle     idle
-     * @param isFalling  falling
-     * @param isJumping  jumping
+     * @param isIdle      idle
+     * @param isFalling   falling
+     * @param isJumping   jumping
      */
     public record MovementSnapshot(
             boolean onGround,

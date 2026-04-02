@@ -18,11 +18,13 @@ import javax.annotation.Nonnull;
  */
 public class CloneCollectorSystem extends EntityTickingSystem<EntityStore> {
 
-    /** Creates the system; registered from {@link org.hystuck.HyStuck#setup()}. */
+    private Query<EntityStore> query;
+
+    /**
+     * Creates the system; registered from {@link org.hystuck.HyStuck#setup()}.
+     */
     public CloneCollectorSystem() {
     }
-
-    private Query<EntityStore> query;
 
     /**
      * @return non-player entities with transform and position history (clone channel sources)
